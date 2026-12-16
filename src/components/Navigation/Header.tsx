@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { ClinicalCase } from '../../types/clinical';
 import {
-  Activity,
   ChevronDown,
   RotateCcw,
   Sparkles,
@@ -51,7 +50,7 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="station-bar">
-      <div className="wordmark"><Activity/> Hipócrates <span>Estación clínica</span></div>
+      <div className="wordmark"><img src="/hipocrates.svg" width="30" height="35" alt=""/> Hipócrates <span>Estación clínica</span></div>
       <div className="station-tools">
           <span className="hospital-clock" title="Eficiencia hospitalaria">{efficiencyPoints} pts</span>
           <span className="hospital-clock" title="Reloj simulado del hospital">

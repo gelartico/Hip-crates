@@ -51,9 +51,9 @@
   .play-tip span small {display:none}
   .play-tip button:last-child {padding-inline:8px}
   .station[data-guard] .patient-line button {font-size:12px;padding-inline:7px}
-  .station[data-guard] .shift-tools {height:36px}
+
   .station[data-guard] .shift-tools button {font-size:13px}
-  .station[data-guard] .suggestions {max-height:65px}
+
   .station[data-guard] .order-panel .study-state {display:grid;gap:0}
   .station[data-guard] .order-panel .study-state span::after {content:''}
 }
@@ -62,8 +62,7 @@
 }
 @media(prefers-reduced-motion:no-preference){
   .station[data-guard] {animation:admit .24s ease-out}
-  .station[data-guard] .new-action {animation:mark-action 1.5s ease-out}
-  .station[data-guard] .reading strong[data-changed] {animation:update-reading .55s ease-out}
+  .station[data-guard] .new-action {animation:mark-action .7s ease-out}
   .study-state {display:grid;overflow:hidden;text-align:center}
   .study-state span,.study-state strong {grid-area:1/1}
   .study-state span::after {content:''}
@@ -72,7 +71,6 @@
 }
 @keyframes admit {from{opacity:.3;transform:translateY(8px)}}
 @keyframes mark-action {from{background:#a3dbca}to{background:transparent}}
-@keyframes update-reading {from{color:white;transform:scale(1.12)}}
 @keyframes sent {to{transform:translateY(-100%);opacity:0}}
 @keyframes ready {from{transform:translateY(100%);opacity:0}}
 @media(prefers-reduced-motion:reduce){
@@ -81,3 +79,11 @@
 .station-frame .play-tip .guide-next:hover:not(:disabled):not(.evaluate):not([type=submit]) {background:var(--monitor)}
 .station-frame .outcome button:hover:not(:disabled):not(.evaluate):not([type=submit]) {background:var(--wash)}
 .station-frame .delivery .shift-actions button {padding-inline:10px}
+
+.signature {display:flex;align-items:center;gap:24px;padding-bottom:32px;border-bottom:1px solid var(--rule)}
+.signature h1 {font:normal clamp(44px,7vw,78px)/1.05 Georgia,serif;letter-spacing:-.055em}
+.signature p {font-size:clamp(15px,2vw,21px);margin-top:7px;color:var(--petrol)}
+.signature img {width:clamp(70px,11vw,108px);height:auto}
+.reception .shift-heading {margin:26px 0 12px}
+.reception .shift-actions .evaluate {padding:0 24px;min-height:52px}
+.review .shift-heading {margin-top:0}

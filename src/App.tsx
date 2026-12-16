@@ -45,6 +45,9 @@ export default function App() {
   const [previous, setPrevious] = useState<Attempt>();
   const guard = activeCase.id === respiratoryId;
   const attending = !guard || phase === 'attend';
+  React.useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [phase, currentCaseId]);
 
   function changeCase(id: string) {
     setCurrentCaseId(id);
@@ -483,7 +486,7 @@ export default function App() {
   };
 
   return (
-    <div className="h-[100dvh] bg-slate-950 text-slate-100 font-sans">
+    <div className="simulator bg-slate-950 text-slate-100 font-sans">
       <div className="station-frame">
       {guard && phase === 'receive' && <Reception patient={activeCase} modules={() => setIsWelcomeModalOpen(true)}
         start={() => {

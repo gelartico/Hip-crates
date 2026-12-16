@@ -1,5 +1,5 @@
 import React from 'react';
-import { Activity, ArrowRight, Shuffle, X } from 'lucide-react';
+import { ArrowRight, Shuffle, X } from 'lucide-react';
 
 interface WelcomeStageModalProps {
   isOpen: boolean;
@@ -45,7 +45,7 @@ export const WelcomeStageModal: React.FC<WelcomeStageModalProps> = ({
     <div className="fixed inset-0 z-50 welcome" role="dialog" aria-modal="true" aria-labelledby="start-title">
       <div className="welcome-inner">
         <div className="flex items-center gap-3">
-          <Activity className="brand-mark" />
+          <img src="/hipocrates-inverso.svg" width="36" height="42" alt=""/>
           <strong className="text-xl tracking-tight">Hipócrates</strong>
           <span className="hidden sm:block border-l border-slate-700 pl-3 text-sm text-slate-400">Simulador clínico</span>
           {onClose && <button className="ml-auto grid place-items-center size-11 rounded-xl text-slate-400 hover:bg-slate-800" onClick={onClose} title="Cerrar"><X size={21}/></button>}

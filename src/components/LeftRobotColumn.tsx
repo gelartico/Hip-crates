@@ -160,11 +160,6 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
   const isTempPathological = vitals.temperature >= 37.8 || vitals.temperature < 35.8;
   const hasStElevation = (clinicalCase.id === 'caso_car_001' || clinicalCase.id === 'caso-01') && stage !== 'resolved';
 
-  const previousVitals = useRef(vitals);
-  useEffect(() => { previousVitals.current = vitals; }, [vitals]);
-  const previous = previousVitals.current;
-  const previousValues = [previous.bpSystolic + '/' + previous.bpDiastolic, previous.heartRate, previous.oxygenSat,
-    previous.respRate, previous.temperature.toFixed(1), previous.painScore];
   const symptoms = clinicalCase.currentSymptoms;
   const readings = [
     ['PA', vitals.bpSystolic + '/' + vitals.bpDiastolic, 'mmHg', isPaPathological],
@@ -183,10 +178,10 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
           {hasStElevation && <span className="text-amber-300"> ST ↑ +3mm</span>}
           <canvas ref={canvasRef} width={240} height={36}/>
         </div>
-        {readings.map(([name, value, unit, abnormal], index) =>
+        {readings.map(([name, value, unit, abnormal]) =>
           <div className="reading" key={name}>
             <span>{name} <i>{unit}</i></span>
-            <strong key={value} data-changed={previousValues[index] !== value || undefined} className={abnormal ? 'alert-value' : ''}>{value}</strong>
+            <strong className={abnormal ? 'alert-value' : ''}>{value}</strong>
           </div>
         )}
         <button onClick={toggleMute} title={isAudioMuted ? 'Activar sonido' : 'Silenciar sonido'}>

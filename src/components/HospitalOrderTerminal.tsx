@@ -209,8 +209,8 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
             {/* Expandable Case Studies Accordion Cards */}
             <div className="space-y-2">
               <div className="text-[11px] font-mono font-semibold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                <span>Catálogo de Estudios Complementarios</span>
-                <span className="text-slate-500 font-normal">
+                <span>Estudios complementarios</span>
+                <span className="text-slate-500 font-normal shrink-0">
                   {diagnosticStudies.length} disponibles
                 </span>
               </div>
@@ -393,8 +393,8 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
             {/* Prescriptions & Suggested Therapies List */}
             <div className="space-y-2">
               <div className="text-[11px] font-mono font-semibold text-slate-400 uppercase tracking-wider flex items-center justify-between">
-                <span>Indicaciones Terapéuticas y Farmacología</span>
-                <span className="text-slate-500 font-normal">
+                <span>Indicaciones terapéuticas</span>
+                <span className="text-slate-500 font-normal shrink-0">
                   {treatmentOrders.length} {guard ? 'disponibles' : 'en guía'}
                 </span>
               </div>
@@ -474,7 +474,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
           <div className="space-y-3">
             <div className="text-[11px] font-mono font-semibold text-slate-400 uppercase tracking-wider flex items-center justify-between">
               <span>Historial Cronológico de Órdenes y Eventos</span>
-              <span className="text-slate-500 font-normal">
+              <span className="text-slate-500 font-normal shrink-0">
                 {logs.length} eventos registrados
               </span>
             </div>
@@ -568,6 +568,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
         )}
       </div>
 
+      <div className="input-dock">
       {guide}
       {/* INPUT FORM WITH AUTOCOMPLETE (BOTTOM OF ACTION PANEL) */}
       <form onSubmit={handleSubmit} className="p-2.5 sm:p-3 bg-slate-950 border-t border-slate-800 relative">
@@ -600,8 +601,8 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
               }}
               placeholder={
                 activeTab === 'tratamiento'
-                  ? 'Indicar fármaco o medida (ej. "Aspirina 300mg", "Oxígeno", "Omeprazol")...'
-                  : 'Solicitar estudio o lab (ej. "Troponinas", "ECG", "TAC", "Rx")...'
+                  ? 'Indicar fármaco o medida…'
+                  : 'Solicitar estudio…'
               }
               className="w-full bg-slate-900 border border-slate-700 rounded-xl pl-3 pr-7 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 font-mono"
             />
@@ -629,6 +630,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
           </button>
         </div>
       </form>
+      </div>
     </div>
   );
 };

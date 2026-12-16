@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Activity, ArrowRight, Check, Minus, RotateCcw, Wind } from 'lucide-react';
+import { ArrowRight, Check, Minus, RotateCcw, Wind } from 'lucide-react';
 import type { ChatMessage, ClinicalCase, NursingLogEntry } from '../types/clinical';
 import { evaluateCase } from './ClinicalDebrief';
 
@@ -11,17 +11,18 @@ export function Reception({patient, start, modules}: {
 }) {
   return <main className="shift-page">
     <div className="shift-sheet reception">
-      <div className="wordmark"><Activity/> Hipócrates <span>Estación clínica</span></div>
-      <div className="shift-heading"><small>01 / 03 · Primera guardia</small>
-        <h1>Recibir paciente</h1>
+      <div className="signature">
+        <img src="/hipocrates.svg" width="96" height="112" alt="" />
+        <div><h1>Hipócrates</h1><p>Tu próxima guardia empieza aquí</p></div>
       </div>
+      <div className="shift-heading"><small>01 / 03 · Recibir paciente</small></div>
       <div className="admission">
         <Wind size={34}/>
         <div><strong>{patient.code}</strong><p>{patient.patientName} · {patient.age} años · {patient.gender}</p></div>
       </div>
       <section><small>Motivo de consulta</small><p>{patient.chiefComplaint}</p></section>
       <div className="shift-actions">
-        <button className="evaluate" onClick={start}>Atender <ArrowRight size={18}/></button>
+        <button className="evaluate" onClick={start}>Empezar guardia <ArrowRight size={18}/></button>
         <button onClick={modules}>Otros módulos</button>
       </div>
     </div>

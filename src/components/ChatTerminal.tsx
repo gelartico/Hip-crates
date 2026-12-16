@@ -75,7 +75,15 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
 
   useEffect(() => {
     const list = messagesEndRef.current?.parentElement;
-    if (visible && list) list.scrollTop = list.scrollHeight;
+    if (!visible || !list) return;
+    if (window.matchMedia('(max-width: 950px)').matches) {
+      if (messages.length > 1 || logs.length > 1) {
+        const dock = list.parentElement?.querySelector('.input-dock');
+        const bottom = dock?.getBoundingClientRect().top ?? window.innerHeight;
+        const delta = list.getBoundingClientRect().bottom - bottom;
+        if (delta > 0) window.scrollBy(0, delta + 8);
+      }
+    } else list.scrollTop = list.scrollHeight;
   }, [messages, logs, isSimulating, visible]);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -271,6 +279,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
       </div>
 
       {/* 4. Modern Input Form */}
+      <div className="input-dock">
       {guide}
       <form
         onSubmit={handleSubmit}
@@ -293,6 +302,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
           type="text"
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
+          aria-label="Pregunta al paciente" enterKeyHint="send"
           placeholder="Escribe una pregunta…"
           disabled={isSimulating}
           className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 font-sans"
@@ -307,6 +317,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
           <Send className="w-5 h-5" />
         </button>
       </form>
+      </div>
     </div>
   );
 };
