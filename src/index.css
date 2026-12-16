@@ -29,3 +29,122 @@
     opacity: 0.85;
   }
 }
+
+@theme {
+  --color-slate-950: #0B1220;
+  --color-slate-900: #111C2E;
+  --color-slate-800: #203047;
+  --color-slate-700: #344761;
+  --color-slate-500: #91A5BD;
+  --color-slate-400: #ABBBD0;
+  --color-slate-100: #F1F5F9;
+  --color-cyan-950: #103438;
+  --color-cyan-800: #16635f;
+  --color-cyan-600: #14B8A6;
+  --color-cyan-500: var(--color-cyan-600);
+  --color-cyan-400: #39CEBC;
+  --color-cyan-300: #69DFCF;
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: var(--font-sans);
+}
+:root { color-scheme: dark; background: var(--color-slate-950); }
+button { cursor: pointer; touch-action: manipulation; }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--color-cyan-400); outline-offset: 2px; }
+button:disabled { cursor: default; }
+[class*="shadow"] { box-shadow: none; }
+button.bg-cyan-600 { color: var(--color-slate-950); font-weight: 650; }
+button.bg-cyan-600:hover { background: var(--color-cyan-400); }
+.welcome {
+  background: var(--color-slate-950);
+  overflow-y: auto;
+  padding: max(20px,env(safe-area-inset-top)) 5vw max(24px,env(safe-area-inset-bottom));
+  display: flex;
+}
+.welcome-inner { width: min(100%, 904px); margin: auto; }
+.brand-mark { background: var(--color-cyan-600); color: var(--color-slate-950); padding: 6px; width: 36px; height: 36px; border-radius: 11px; }
+.start-heading { position: relative; margin: 44px 0 30px; }
+.start-heading h1 { font-size: clamp(34px,4vw,50px); font-weight: 650; letter-spacing: -.045em; line-height: 1.15; }
+.start-heading p { color: var(--color-slate-400); margin-top: 9px; }
+.trace {
+  position:absolute; right:0; top:0; width:36%; stroke: var(--color-cyan-600);
+  fill:none; stroke-width:1.6; stroke-linejoin:round;
+  background-image:linear-gradient(var(--color-slate-800) 1px,transparent 1px),linear-gradient(90deg,var(--color-slate-800) 1px,transparent 1px);
+  background-size:16px 16px; mask-image:linear-gradient(90deg,transparent,black 25%,black 80%,transparent);
+}
+.module-grid { display:grid; grid-template-columns:repeat(2,1fr); gap:16px; }
+.module {
+  display:grid; grid-template-columns:54px 1fr auto; gap:16px; align-items:center;
+  text-align:left; border:1px solid var(--color-slate-800); background:var(--color-slate-900);
+  border-radius:18px; padding:24px; transition:background .18s,border-color .18s;
+}
+.module:hover, .module:active { background:color-mix(in srgb,var(--color-cyan-950) 36%,var(--color-slate-900));border-color:var(--color-cyan-600); }
+.organ { width:100%; padding:9px; background:var(--color-cyan-950); border-radius:15px; fill:none; stroke:var(--color-cyan-300); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+.module-title { display:block; font-weight:600; font-size:21px; letter-spacing:-.02em; }
+.module-summary { grid-column:1/-1; color:var(--color-slate-300); font-size:15px; line-height:1.5; }
+.module-arrow { color:var(--color-cyan-400); }
+.random-case { width:100%; margin-top:16px; padding-block:18px; font-weight:600; background:transparent; }
+.workspace { --panel-height:max(670px,calc(100dvh - 128px)); }
+.chat-panel,.order-panel { height:var(--panel-height); }
+.chat-heading { flex-wrap:wrap; gap:5px; }
+.complaint { width:100%; font-size:13px; line-height:1.4; }
+.messages { min-height:0; overflow-wrap:anywhere; user-select:text; }
+.messages p { font-size:16px; line-height:1.55; }
+.suggestions { display:grid; grid-template-columns:repeat(3,1fr); flex:none; }
+.suggestions span {display:none}
+.suggestions button { white-space:normal; font-size:13px; min-height:42px; line-height:1.25; border-radius:10px; }
+.chat-panel form,.order-panel form { flex:none; }
+form input { min-width:0; font-size:16px; min-height:46px; }
+form button { min-width:44px; min-height:44px; justify-content:center; }
+.monitor { font-variant-numeric:tabular-nums; }
+.monitor .text-base { font-size:23px; line-height:1.25; }
+.monitor :is(.text-\[9px\],.text-\[10px\]) { font-size:11px; }
+.monitor canvas { height:42px; }
+.order-panel .text-xs { font-size:13px; }
+.order-panel button { min-height:32px; }
+@media(max-width:1023px) {
+  header { padding-top:env(safe-area-inset-top); }
+  header button, .monitor button, .order-panel button { min-height:44px; min-width:44px; justify-content:center; }
+  .workspace { padding-bottom:8px; }
+  .mobile-view,.mobile-view>.w-full:has(.chat-panel),.chat-panel { height:100%; }
+  .order-panel { height:max(530px,calc(100dvh - 170px)); }
+  .monitor { flex-direction:column-reverse; }
+  .monitor .text-base { font-size:26px; }
+  .monitor :is(.text-\[9px\],.text-\[10px\]) { font-size:13px; }
+  .toolbar { gap:4px; }
+  .brand span:not(:first-child),.brand .truncate { display:none; }
+  .toolbar .reason { padding:0; width:44px; }
+  .reason span,.reason svg:last-child { display:none; }
+  .reason svg:first-child { width:20px; height:20px; }
+  .toolbar .absolute.right-0 { position:fixed; top:60px; right:12px; }
+}
+@media(max-width:700px) {
+  .trace { display:none; }
+  .start-heading { margin:24px 0 20px; }
+  .start-heading p { font-size:14px; }
+  .module-grid { grid-template-columns:1fr; gap:10px; }
+  .module { grid-template-columns:42px 1fr auto; gap:8px 12px; padding:14px; border-radius:14px; }
+  .module-title { font-size:18px; }
+  .module-summary { font-size:13px; line-height:1.4; }
+  .random-case { margin-top:10px; }
+  .suggestions { grid-template-columns:repeat(2,1fr); }
+  .suggestions button { min-height:44px; font-size:12px; }
+  .chat-panel form button { padding:10px; }
+  .chat-panel form input { padding-inline:10px; }
+  .chat-panel form { gap:6px; }
+  .chat-heading { padding:9px 12px; }
+  .messages p { font-size:15px; }
+  .brand>div:first-child {display:none}
+  .toolbar button {padding-inline:6px}
+}
+@media(max-height:680px) {
+  .suggestions { max-height:58px; overflow-y:auto; }
+  .complaint {display:none}
+}
+.order-tabs button { padding-inline:2px; gap:3px; }
+.order-tabs button svg { display:none; }
+.order-tabs button .truncate { font-size:12px; }
+@media(max-width:370px) {
+  .toolbar button span.truncate {max-width:55px}
+  .toolbar {gap:2px}
+  .order-tabs button .truncate {font-size:11px}
+}

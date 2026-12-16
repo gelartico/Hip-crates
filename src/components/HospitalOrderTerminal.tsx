@@ -180,10 +180,10 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
   }, [logs, activeTab]);
 
   return (
-    <div className="flex flex-col h-[650px] lg:h-[720px] bg-slate-900/95 border border-slate-800 rounded-2xl overflow-hidden shadow-xl text-white">
+    <div className="order-panel flex flex-col bg-slate-900/95 border border-slate-800 rounded-2xl overflow-hidden shadow-xl text-white">
       {/* 3 TABS HEADER BAR */}
       <div className="bg-slate-950 p-2 border-b border-slate-800">
-        <div className="grid grid-cols-3 gap-1.5 p-1 bg-slate-900/80 rounded-xl border border-slate-800">
+        <div className="order-tabs grid grid-cols-3 gap-1 p-1 bg-slate-900/80 rounded-xl border border-slate-800">
           {/* Tab 1: Estudios & Labs */}
           <button
             type="button"
@@ -195,7 +195,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
             }`}
           >
             <TestTube className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">📋 Estudios & Labs</span>
+            <span className="truncate">Estudios</span>
           </button>
 
           {/* Tab 2: Tratamiento */}
@@ -209,7 +209,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
             }`}
           >
             <Pill className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">💊 Tratamiento</span>
+            <span className="truncate">Tratamiento</span>
           </button>
 
           {/* Tab 3: Registro de Enfermería */}
@@ -223,7 +223,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
             }`}
           >
             <Stethoscope className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">🩺 Enfermería</span>
+            <span className="truncate">Enfermería</span>
             {logs.length > 0 && (
               <span className="ml-1 px-1.5 py-0.2 rounded-full bg-slate-950 text-[10px] font-mono font-bold text-cyan-300 border border-slate-800">
                 {logs.length}
@@ -242,7 +242,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
         {activeTab === 'estudios' && (
           <div className="space-y-3">
             {/* Quick Suggestions Chips */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            <div className="flex items-center gap-1.5 flex-wrap pb-1">
               <span className="text-[10px] font-mono text-slate-500 shrink-0">Frecuentes:</span>
               {['ECG 12 derivaciones', 'Troponinas I', 'Rx Tórax', 'Hemograma', 'TAC cráneo', 'VEDA'].map((sug, sIdx) => (
                 <button
@@ -413,7 +413,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
         {activeTab === 'tratamiento' && (
           <div className="space-y-3">
             {/* Quick Treatment Protocols Chips */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+            <div className="flex items-center gap-1.5 flex-wrap pb-1">
               <span className="text-[10px] font-mono text-slate-500 shrink-0">Protocolos:</span>
               {[
                 'Oxigenoterapia',
@@ -567,7 +567,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
                         <span className="font-semibold flex items-center gap-1.5">
                           {isRejected && <XCircle className="w-3 h-3 text-rose-400 shrink-0" />}
                           {isTreatment && <Pill className="w-3 h-3 text-emerald-400 shrink-0" />}
-                          {isImage && <ImageIcon className="w-3 h-3 text-purple-400 shrink-0" />}
+                          {isImage && <ImageIcon className="w-3 h-3 text-cyan-400 shrink-0" />}
                           {isValues && <TestTube className="w-3 h-3 text-cyan-400 shrink-0" />}
                           <span>[{log.timestamp}] {log.department}:</span>
                         </span>

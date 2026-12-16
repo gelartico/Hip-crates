@@ -49,7 +49,7 @@ export const ClinicalDebrief: React.FC<ClinicalDebriefProps> = ({
               <div className="text-xs font-mono text-slate-400">Puntaje Clínico:</div>
               <div
                 className={`text-2xl font-mono font-bold ${
-                  scorePercent >= 80 ? 'text-emerald-400' : scorePercent >= 50 ? 'text-amber-400' : 'text-rose-400'
+                  scorePercent >= 80 ? 'text-emerald-400' : 'text-cyan-300'
                 }`}
               >
                 {scorePercent}%
@@ -58,7 +58,7 @@ export const ClinicalDebrief: React.FC<ClinicalDebriefProps> = ({
             <div className="w-16 bg-slate-800 rounded-full h-2 overflow-hidden">
               <div
                 className={`h-full transition-all duration-500 ${
-                  scorePercent >= 80 ? 'bg-emerald-500' : scorePercent >= 50 ? 'bg-amber-500' : 'bg-rose-500'
+                  scorePercent >= 80 ? 'bg-emerald-500' : 'bg-cyan-500'
                 }`}
                 style={{ width: `${scorePercent}%` }}
               />
@@ -82,7 +82,7 @@ export const ClinicalDebrief: React.FC<ClinicalDebriefProps> = ({
               {item.passed ? (
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
               ) : (
-                <XCircle className="w-4 h-4 text-slate-600 shrink-0" />
+                <XCircle className="w-4 h-4 text-slate-400 shrink-0" />
               )}
             </div>
           ))}
@@ -90,7 +90,7 @@ export const ClinicalDebrief: React.FC<ClinicalDebriefProps> = ({
       </div>
 
       {clinicalCase.debriefNotes && <>
-      <div className="bg-gradient-to-r from-cyan-950/30 to-blue-950/20 border border-cyan-800/60 rounded-xl p-4 sm:p-5 text-slate-200 shadow-md">
+      <div className="bg-gradient-to-r from-cyan-950/30 to-cyan-950/20 border border-cyan-800/60 rounded-xl p-4 sm:p-5 text-slate-200 shadow-md">
         <div className="flex items-center gap-2 text-cyan-400 font-mono font-bold text-xs uppercase mb-2">
           <Lightbulb className="w-4 h-4" /> Perla Clínica Fundamental
         </div>
@@ -104,13 +104,13 @@ export const ClinicalDebrief: React.FC<ClinicalDebriefProps> = ({
 
       {/* Common Pitfalls Card */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 shadow-md">
-        <div className="flex items-center gap-2 text-amber-400 font-mono font-bold text-xs uppercase mb-3">
+        <div className="flex items-center gap-2 text-slate-400 font-mono font-bold text-xs uppercase mb-3">
           <AlertCircle className="w-4 h-4" /> Errores Frecuentes a Evitar (Pitfalls de Guardia)
         </div>
         <ul className="space-y-2 text-xs text-slate-300">
           {clinicalCase.debriefNotes.keyPitfalls?.map((pitfall, pIdx) => (
             <li key={pIdx} className="flex items-start gap-2">
-              <span className="text-amber-500 font-bold shrink-0">•</span>
+              <span className="text-slate-500 font-bold shrink-0">•</span>
               <span>{pitfall}</span>
             </li>
           ))}

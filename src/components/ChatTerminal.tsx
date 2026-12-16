@@ -20,8 +20,6 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
   const [isListening, setIsListening] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
-  const isYellow = clinicalCase.colorTheme === 'yellow';
-  const isPink = clinicalCase.colorTheme === 'pink';
   const isMale = clinicalCase.gender === 'masculino';
 
   // Quick Anamnesis Clinical Question Suggestions based on active case
@@ -67,7 +65,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
         ];
 
   const quickQuestions = [
-    { label: '🏠 Inicio / Módulos', query: 'Inicio' },
+    { label: 'Inicio / Módulos', query: 'Inicio' },
     ...caseQuestions,
   ];
 
@@ -137,18 +135,12 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-[650px] lg:h-[720px] bg-slate-900/95 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+    <div className="chat-panel flex flex-col bg-slate-900/95 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
       {/* 1. Header Bar: Solo nombre del paciente, edad e insignia con motivo de consulta */}
-      <div className="bg-slate-950 px-3.5 py-2.5 border-b border-slate-800/90 flex items-center justify-between gap-3">
+      <div className="chat-heading px-3.5 py-2.5 border-b border-slate-800/90 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <div
-            className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 shadow-sm ${
-              isYellow
-                ? 'bg-amber-950/80 border border-amber-600/60 text-amber-300'
-                : isPink
-                ? 'bg-pink-950/80 border border-pink-600/60 text-pink-300'
-                : 'bg-cyan-950/80 border border-cyan-600/60 text-cyan-300'
-            }`}
+            className="size-8 rounded-full flex items-center justify-center shrink-0 bg-cyan-950 border border-cyan-800 text-cyan-300"
           >
             <Bot className="w-4 h-4" />
           </div>
@@ -169,7 +161,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
         </div>
 
         {/* Insignia / Badge con el motivo de consulta */}
-        <div className="max-w-[240px] sm:max-w-[340px] truncate text-[11px] font-mono px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 shrink-0">
+        <div className="complaint text-[11px] font-mono px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 shrink-0">
           <span className="text-slate-500 mr-1.5">Motivo:</span>
           <span className="text-cyan-300 font-medium">
             {clinicalCase.chiefComplaint || 'Consulta médica'}
@@ -178,7 +170,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
       </div>
 
       {/* 2. Messages Scroll Area (WhatsApp / Telegram style) */}
-      <div className="flex-1 p-3 sm:p-4 overflow-y-auto space-y-2.5 bg-slate-900/60">
+      <div className="messages flex-1 p-3 sm:p-4 overflow-y-auto space-y-2.5 bg-slate-900/60">
         {messages.map((msg) => {
           const isStudent = msg.sender === 'student';
           const isSystem = msg.sender === 'system';
@@ -203,7 +195,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
               <div
                 className={`max-w-[85%] sm:max-w-[78%] px-3.5 py-2.5 rounded-2xl shadow-sm text-xs sm:text-sm leading-relaxed ${
                   isStudent
-                    ? 'bg-cyan-600 text-white rounded-tr-xs'
+                    ? 'bg-cyan-950 text-white rounded-tr-xs'
                     : 'bg-slate-800/95 text-slate-100 border border-slate-700/60 rounded-tl-xs'
                 }`}
               >
@@ -214,13 +206,13 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
                       if (part.startsWith('```')) {
                         const cleanCode = part.replace(/^```[a-z]*\n?/i, '').replace(/\n?```$/, '');
                         return (
-                          <div key={pIdx} className="my-2 p-2.5 rounded-xl bg-slate-950 border border-amber-500/40 font-mono text-xs overflow-x-auto relative">
-                            <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-800 text-[10px] text-amber-300">
+                          <div key={pIdx} className="my-2 p-2.5 rounded-xl bg-slate-950 border border-slate-500/40 font-mono text-xs overflow-x-auto relative">
+                            <div className="flex items-center justify-between pb-1.5 mb-1.5 border-b border-slate-800 text-[10px] text-slate-300">
                               <span>CÓDIGO JSON GENERADO</span>
                               <button
                                 type="button"
                                 onClick={() => navigator.clipboard.writeText(cleanCode)}
-                                className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-amber-200 transition-colors"
+                                className="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 transition-colors"
                               >
                                 Copiar
                               </button>
@@ -254,7 +246,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
                 {/* Subtitle footer inside bubble: Voice speaker & timestamp */}
                 <div
                   className={`flex items-center justify-end gap-1.5 mt-1 pt-0.5 text-[10px] font-mono ${
-                    isStudent ? 'text-cyan-100/70' : 'text-slate-400'
+                    isStudent ? 'text-cyan-100' : 'text-slate-400'
                   }`}
                 >
                   {!isStudent && (
@@ -278,7 +270,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
         {isSimulating && (
           <div className="flex justify-start">
             <div className="px-3.5 py-2.5 rounded-2xl rounded-tl-xs bg-slate-800 border border-slate-700 text-xs font-mono text-slate-300 flex items-center gap-2">
-              <span className={`inline-block w-2 h-2 rounded-full animate-ping ${isYellow ? 'bg-amber-400' : 'bg-cyan-400'}`} />
+              <span className={`inline-block w-2 h-2 rounded-full animate-pulse bg-cyan-400`} />
               <span>Hipócrates está respondiendo...</span>
             </div>
           </div>
@@ -288,7 +280,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
       </div>
 
       {/* 3. Sugerencias en barra horizontal flotante muy fina justo arriba del input */}
-      <div className="px-2.5 py-1.5 bg-slate-950/90 border-t border-slate-800/80 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+      <div className="suggestions px-2.5 py-1.5 border-t border-slate-800/80 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         <span className="text-[10px] font-mono text-slate-500 shrink-0 pl-1">
           Sugerencias:
         </span>
@@ -315,7 +307,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
           onClick={toggleSpeechRecognition}
           className={`p-2 rounded-xl border transition-colors ${
             isListening
-              ? 'bg-red-500/20 border-red-500 text-red-400 animate-pulse'
+              ? 'bg-slate-500/20 border-slate-500 text-slate-400 animate-pulse'
               : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-slate-200 hover:bg-slate-800'
           }`}
           title="Hablar por micrófono"
@@ -327,7 +319,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
           type="text"
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
-          placeholder="Escribe tu pregunta o anamnesis al paciente..."
+          placeholder="Escribe tu pregunta…"
           disabled={isSimulating}
           className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 font-sans"
         />
@@ -337,8 +329,8 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
           disabled={!inputText.trim() || isSimulating}
           className="px-3.5 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-medium text-xs sm:text-sm flex items-center gap-1.5 transition-colors disabled:opacity-40 disabled:pointer-events-none shadow"
         >
-          <span>Preguntar</span>
-          <Send className="w-3.5 h-3.5" />
+          <span className="max-sm:sr-only">Preguntar</span>
+          <Send className="w-5 h-5" />
         </button>
       </form>
     </div>

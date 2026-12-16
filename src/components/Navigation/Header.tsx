@@ -40,18 +40,6 @@ export const Header: React.FC<HeaderProps> = ({
   const [isChiefComplaintExpanded, setIsChiefComplaintExpanded] = useState(false);
   const [isCaseMenuOpen, setIsCaseMenuOpen] = useState(false);
 
-  const isYellow = currentCase.colorTheme === 'yellow';
-  const isPink = currentCase.colorTheme === 'pink';
-
-  // Subtle iOS Avatar Badge
-  const avatarGlow = isYellow
-    ? 'border-amber-500/40 bg-amber-500/10 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.25)]'
-    : isPink
-    ? 'border-pink-500/40 bg-pink-500/10 text-pink-300 shadow-[0_0_12px_rgba(236,72,153,0.25)]'
-    : 'border-cyan-500/40 bg-cyan-500/10 text-cyan-300 shadow-[0_0_12px_rgba(6,182,212,0.25)]';
-
-  const avatarDot = isYellow ? 'bg-amber-400' : isPink ? 'bg-pink-400' : 'bg-cyan-400';
-
   // Formatted Specialty Name
   const specialtyName = currentCase.clinicalModule
     ? currentCase.clinicalModule.charAt(0).toUpperCase() + currentCase.clinicalModule.slice(1)
@@ -65,7 +53,7 @@ export const Header: React.FC<HeaderProps> = ({
       ? { text: 'Estable', color: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300' }
       : stage === 'worsened' || stage === 'critical'
       ? { text: 'Deterioro', color: 'bg-rose-500/15 border-rose-500/30 text-rose-300 animate-pulse' }
-      : { text: 'Sintomático', color: 'bg-amber-500/15 border-amber-500/30 text-amber-300' };
+      : { text: 'Sintomático', color: 'bg-cyan-500/15 border-cyan-500/30 text-cyan-300' };
 
   // Format hospital elapsed time starting at 08:00
   const formatHospitalTime = (extraMins: number = 0) => {
@@ -76,13 +64,13 @@ export const Header: React.FC<HeaderProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 w-full bg-[#090d16]/95 backdrop-blur-xl border-b border-white/10 shadow-lg select-none">
-      <div className="max-w-7xl mx-auto px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
+    <header className="sticky top-0 z-30 w-full bg-slate-900 backdrop-blur-xl border-b border-white/10 shadow-lg select-none">
+      <div className="max-w-[1750px] mx-auto px-3 sm:px-4 py-2 flex items-center justify-between gap-2">
         {/* Left: Compact Hipócrates Avatar + Title + Specialty/Status */}
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="brand flex items-center gap-2 min-w-0">
           <div
-            className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-transform active:scale-95 ${avatarGlow}`}
-            title={`Modelo ${isYellow ? 'Amarillo' : isPink ? 'Rosa' : 'Azul'} (${currentCase.gender}, ${currentCase.age}a)`}
+            className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 transition-transform active:scale-95 bg-cyan-950 text-cyan-300 border-cyan-800`}
+            title={`Paciente (${currentCase.gender}, ${currentCase.age}a)`}
           >
             <Bot className="w-5 h-5" />
           </div>
@@ -92,7 +80,7 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="text-sm font-bold tracking-tight text-white flex items-center gap-1">
                 Hipócrates
               </span>
-              <span className={`w-1.5 h-1.5 rounded-full ${avatarDot}`} />
+              <span className={`w-1.5 h-1.5 rounded-full bg-cyan-400`} />
               <span className="text-[10px] font-mono text-cyan-300/90 font-semibold bg-cyan-950/60 px-1.5 py-0.2 rounded border border-cyan-800/40">
                 {specialtyName}
               </span>
@@ -109,17 +97,17 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* Center/Right: Expandable Motivo de Consulta Button */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="toolbar flex items-center gap-1.5 shrink-0">
           {/* Desplegable de Motivo de Consulta (Estilo iOS) */}
           <button
             type="button"
             onClick={() => setIsChiefComplaintExpanded(!isChiefComplaintExpanded)}
-            className={`px-2.5 py-1.5 rounded-xl border transition-all text-xs font-mono flex items-center gap-1.5 max-w-[140px] sm:max-w-[280px] lg:max-w-[360px] ${
+            className={`px-2.5 py-1.5 rounded-xl border transition-all text-xs font-mono flex items-center gap-1.5 reason max-w-[140px] sm:max-w-[280px] lg:max-w-[360px] ${
               isChiefComplaintExpanded
                 ? 'bg-cyan-500/20 border-cyan-400 text-cyan-200 shadow-[0_0_15px_rgba(6,182,212,0.3)]'
                 : 'bg-slate-900/80 border-white/10 text-slate-300 hover:text-white hover:border-white/20'
             }`}
-            title="Ver o colapsar el motivo de consulta completo"
+            aria-label="Motivo de consulta" title="Ver o colapsar el motivo de consulta completo"
           >
             <AlertCircle className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
             <span className="font-semibold text-slate-200 shrink-0">Motivo:</span>
@@ -139,12 +127,12 @@ export const Header: React.FC<HeaderProps> = ({
               efficiencyPoints >= 80
                 ? 'bg-emerald-950/60 border-emerald-500/30 text-emerald-300'
                 : efficiencyPoints >= 50
-                ? 'bg-amber-950/60 border-amber-500/30 text-amber-300'
+                ? 'bg-cyan-950/60 border-cyan-500/30 text-cyan-300'
                 : 'bg-rose-950/60 border-rose-500/30 text-rose-300 animate-pulse'
             }`}
             title="Puntos de Eficiencia Hospitalaria"
           >
-            <Coins className="w-3 h-3 text-amber-400" />
+            <Coins className="w-3 h-3 text-cyan-400" />
             <span>{efficiencyPoints}p</span>
           </div>
 
@@ -162,7 +150,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               type="button"
               onClick={onGoToWelcome}
-              className="p-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-white/10 text-indigo-300 hover:text-indigo-200 transition-colors"
+              className="p-1.5 rounded-lg bg-slate-900/80 hover:bg-slate-800 border border-white/10 text-cyan-300 hover:text-cyan-200 transition-colors"
               title="Volver a Inicio / Módulos"
             >
               <Home className="w-4 h-4" />
@@ -176,7 +164,7 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => setIsCaseMenuOpen(!isCaseMenuOpen)}
               className="flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-900/80 border border-white/10 text-slate-200 text-xs font-mono font-medium hover:border-white/20 transition-colors"
             >
-              <span className="truncate max-w-[50px] xs:max-w-[70px] sm:max-w-[95px]">{currentCase.code}</span>
+              <span className="truncate max-w-[84px] sm:max-w-[132px]" title={currentCase.code}>{specialtyName}</span>
               <ChevronDown className="w-3 h-3 text-slate-400" />
             </button>
 
@@ -187,10 +175,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </div>
                 <div className="py-1 max-h-60 overflow-y-auto">
                   {cases.map((c) => {
-                    const isCaseYellow = c.colorTheme === 'yellow';
-                    const isCasePink = c.colorTheme === 'pink';
                     const isCurrent = c.id === currentCase.id;
-                    const cDot = isCaseYellow ? 'bg-amber-400' : isCasePink ? 'bg-pink-400' : 'bg-cyan-400';
 
                     return (
                       <button
@@ -208,7 +193,7 @@ export const Header: React.FC<HeaderProps> = ({
                       >
                         <div className="min-w-0 pr-2">
                           <div className="flex items-center gap-1.5">
-                            <span className={`w-2 h-2 rounded-full shrink-0 ${cDot}`} />
+                            <span className={`w-2 h-2 rounded-full shrink-0 bg-cyan-400`} />
                             <span className="font-mono">{c.code}</span>
                           </div>
                           <div className="text-[11px] text-slate-400 truncate mt-0.5">{c.title}</div>
@@ -227,9 +212,9 @@ export const Header: React.FC<HeaderProps> = ({
                         setIsCaseMenuOpen(false);
                         onOpenCaseCreator();
                       }}
-                      className="w-full py-1.5 px-2 rounded-xl bg-gradient-to-r from-amber-500/20 to-yellow-500/20 hover:from-amber-500/30 hover:to-yellow-500/30 border border-amber-500/30 text-amber-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+                      className="w-full py-1.5 px-2 rounded-xl bg-gradient-to-r from-cyan-500/20 to-cyan-500/20 hover:from-cyan-500/30 hover:to-cyan-500/30 border border-cyan-500/30 text-cyan-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                      <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
                       <span>Modo Docente (Crear Caso)</span>
                     </button>
                   </div>

@@ -46,7 +46,7 @@ export const BottomTabs: React.FC<BottomTabsProps> = ({
   return (
     <nav
       aria-label="Barra de navegación táctil inferior"
-      className="fixed bottom-0 left-0 right-0 z-40 bg-[#090d16]/95 backdrop-blur-2xl border-t border-white/10 pb-safe pt-1.5 px-3 shadow-[0_-10px_35px_rgba(0,0,0,0.7)] select-none"
+      className="relative z-40 bg-slate-900 backdrop-blur-2xl border-t border-white/10 pb-safe pt-1.5 px-3 shadow-[0_-10px_35px_rgba(0,0,0,0.7)] select-none"
     >
       <div className="max-w-md mx-auto grid grid-cols-3 gap-2">
         {tabs.map((tab) => {
@@ -60,7 +60,7 @@ export const BottomTabs: React.FC<BottomTabsProps> = ({
               onClick={() => onTabChange(tab.id)}
               className={`relative min-h-[48px] py-1 px-2 rounded-2xl flex flex-col items-center justify-center transition-all duration-200 active:scale-95 touch-manipulation cursor-pointer ${
                 isActive
-                  ? 'bg-gradient-to-b from-cyan-500/20 to-cyan-500/5 text-cyan-300 border border-cyan-400/40 shadow-[0_0_20px_rgba(6,182,212,0.25)]'
+                  ? 'bg-cyan-950 text-cyan-300 border border-cyan-400/40 shadow-[0_0_20px_rgba(6,182,212,0.25)]'
                   : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/40 border border-transparent'
               }`}
             >

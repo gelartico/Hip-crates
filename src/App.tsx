@@ -469,7 +469,7 @@ export default function App() {
     stage === 'worsened';
 
   return (
-    <div className="h-[100dvh] min-h-[100dvh] bg-[#090d16] text-slate-100 flex flex-col overflow-hidden font-sans select-none selection:bg-cyan-500 selection:text-white">
+    <div className="h-[100dvh] min-h-[100dvh] bg-slate-950 text-slate-100 flex flex-col overflow-hidden font-sans select-none selection:bg-cyan-500 selection:text-white">
       {/* Sticky Header */}
       <Header
         currentCase={activeCase}
@@ -484,9 +484,9 @@ export default function App() {
       />
 
       {/* Main Diagnostic Area: Mobile-First Single View (< 768px) & 3-Column Desktop (>= 768px) */}
-      <main className="flex-1 overflow-y-auto overflow-x-hidden relative max-w-[1750px] w-full mx-auto p-2 sm:p-3 pb-20 md:pb-4">
+      <main className="workspace flex-1 overflow-y-auto overflow-x-hidden relative max-w-[1750px] w-full mx-auto p-2 sm:p-3 pb-24 lg:pb-4">
         {/* VISTA MÓVIL (< 768px): Solo una vista a la vez (Chat, Signos Vitales u Órdenes) */}
-        <div className="block md:hidden w-full">
+        <div className="mobile-view block lg:hidden w-full">
           {activeMobileTab === 'chat' && (
             <div className="w-full">
               <ChatTerminal
@@ -499,7 +499,7 @@ export default function App() {
           )}
 
           {activeMobileTab === 'vitals' && (
-            <div className="w-full max-w-md mx-auto space-y-3">
+            <div className="w-full max-w-md mx-auto flex flex-col-reverse gap-3">
               <LeftRobotColumn
                 clinicalCase={activeCase}
                 vitals={vitals}
@@ -513,7 +513,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setIsDebriefModalOpen(true)}
-                className="w-full py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-mono font-medium flex items-center justify-between transition-colors shadow-sm"
+                className="w-full min-h-12 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-mono font-medium flex items-center justify-between transition-colors shadow-sm"
               >
                 <span className="flex items-center gap-2">
                   <Award className="w-4 h-4 text-cyan-400" /> Evaluación & Guías Clínicas
@@ -539,9 +539,9 @@ export default function App() {
         </div>
 
         {/* VISTA ESCRITORIO (>= 768px): Las 3 columnas lado a lado centradas limpiamente */}
-        <div className="hidden md:flex flex-row items-start justify-center gap-4 w-full">
+        <div className="hidden lg:flex flex-row items-start justify-center gap-4 w-full">
           {/* 1. Columna Izquierda: Robot y Constantes (máx 260px) */}
-          <div className="w-[260px] shrink-0 space-y-2.5">
+          <div className="w-[265px] shrink-0 space-y-2.5">
             <LeftRobotColumn
               clinicalCase={activeCase}
               vitals={vitals}
@@ -562,7 +562,7 @@ export default function App() {
           </div>
 
           {/* 2. Columna Central: Chat Interrogatorio */}
-          <div className="flex-1 min-w-0 max-w-[780px]">
+          <div className="flex-1 min-w-0 max-w-[900px]">
             <ChatTerminal
               messages={patientMessages}
               clinicalCase={activeCase}
@@ -572,7 +572,7 @@ export default function App() {
           </div>
 
           {/* 3. Columna Derecha: Órdenes y Paraclínicos */}
-          <div className="w-[420px] lg:w-[460px] xl:w-[480px] shrink-0">
+          <div className="w-[32%] max-w-[420px] shrink-0">
             <HospitalOrderTerminal
               clinicalCase={activeCase}
               efficiencyPoints={efficiencyPoints}
@@ -587,7 +587,7 @@ export default function App() {
       </main>
 
       {/* Barra de Navegación Inferior Móvil (Fase 1: BottomTabs fija con pb-safe) */}
-      <div className="block md:hidden">
+      <div className="block shrink-0 lg:hidden">
         <BottomTabs
           activeTab={activeMobileTab}
           onTabChange={setActiveMobileTab}
@@ -610,7 +610,7 @@ export default function App() {
           <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl relative">
             <button
               onClick={() => setIsEcgModalOpen(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors z-10"
+              aria-label="Cerrar ECG" className="absolute top-1 right-1 size-11 grid place-items-center p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors z-10"
               title="Cerrar ECG"
             >
               <X className="w-5 h-5" />
@@ -626,7 +626,7 @@ export default function App() {
           <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl relative">
             <button
               onClick={() => setIsDebriefModalOpen(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors z-10"
+              aria-label="Cerrar evaluación" className="absolute top-1 right-1 size-11 grid place-items-center p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors z-10"
             >
               <X className="w-5 h-5" />
             </button>
@@ -654,7 +654,7 @@ export default function App() {
       />
 
       {/* Quiet Footer (solo visible en pantallas grandes para no estorbar en móviles) */}
-      <footer className="hidden md:block border-t border-slate-900 py-2.5 px-4 text-center text-[11px] font-mono text-slate-500">
+      <footer className="hidden lg:block border-t border-slate-900 py-2.5 px-4 text-center text-xs text-slate-400">
         Hipócrates · Simulador Interactivo de Casos Clínicos de Medicina Interna · Modo Paciente & Creador de Casos (Docente)
       </footer>
     </div>

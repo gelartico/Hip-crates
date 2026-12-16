@@ -50,18 +50,21 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    const theme = getComputedStyle(canvas);
+    const background = theme.getPropertyValue('--color-slate-950');
+    const trace = theme.getPropertyValue(stage === 'critical' ? '--color-red-400' : '--color-cyan-400');
     let animationFrameId: number;
     let x = 0;
     const width = canvas.width;
     const height = canvas.height;
     const baseline = height * 0.55;
 
-    ctx.fillStyle = '#050c14';
+    ctx.fillStyle = background;
     ctx.fillRect(0, 0, width, height);
 
     let phase = 0;
     const render = () => {
-      ctx.fillStyle = '#050c14';
+      ctx.fillStyle = background;
       ctx.fillRect(x, 0, 14, height);
 
       // Grid line
@@ -104,20 +107,10 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
 
       const currentY = baseline + yOffset;
 
-      ctx.strokeStyle =
-        stage === 'critical'
-          ? '#ef4444'
-          : stage === 'resolved'
-          ? '#10b981'
-          : isYellow
-          ? '#eab308'
-          : isBlue
-          ? '#06b6d4'
-          : '#ec4899';
+      ctx.strokeStyle = trace;
       ctx.lineWidth = 2;
       ctx.lineCap = 'round';
-      ctx.shadowBlur = 4;
-      ctx.shadowColor = ctx.strokeStyle;
+
 
       ctx.beginPath();
       ctx.moveTo(Math.max(0, x - 2), baseline);
@@ -136,12 +129,8 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
   }, [vitals.heartRate, clinicalCase.id, stage, isBlue]);
 
   // Eye and LED color based on stage
-  let glowColor = isYellow ? '#eab308' : isPink ? '#ec4899' : '#06b6d4';
-  let chassisAccent = isYellow
-    ? 'border-amber-500/40 shadow-amber-950/30'
-    : isPink
-    ? 'border-pink-500/40'
-    : 'border-cyan-500/40';
+  let glowColor = 'var(--color-cyan-400)';
+  let chassisAccent = 'border-slate-800';
 
   if (stage === 'critical' || stage === 'worsened') {
     glowColor = '#ef4444';
@@ -150,12 +139,6 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
     glowColor = '#10b981';
     chassisAccent = 'border-emerald-500/50 shadow-emerald-950/40';
   }
-
-  const modelLabel = isYellow
-    ? 'AMARILLO (M)'
-    : isPink
-    ? 'ROSA (F)'
-    : 'AZUL (M)';
 
   const heartBeatSec = (60 / vitals.heartRate).toFixed(2);
   const map = Math.round(vitals.bpDiastolic + (vitals.bpSystolic - vitals.bpDiastolic) / 3);
@@ -168,7 +151,7 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
   const hasStElevation = (clinicalCase.id === 'caso_car_001' || clinicalCase.id === 'caso-01') && stage !== 'resolved';
 
   return (
-    <div className="w-full max-w-[260px] mx-auto flex flex-col gap-2.5">
+    <div className="monitor w-full mx-auto flex flex-col gap-2.5">
       {/* 1. Robot Avatar Chassis Card (Clean & Compact) */}
       <div
         className={`bg-slate-900/95 border ${chassisAccent} rounded-2xl p-2.5 sm:p-3 flex flex-col items-center justify-between relative shadow-lg backdrop-blur-xs transition-all duration-300`}
@@ -181,7 +164,7 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
               style={{ backgroundColor: glowColor }}
             />
             <span className="text-[11px] font-mono font-bold text-slate-200">
-              HIPÓCRATES · {modelLabel}
+              Paciente virtual
             </span>
           </div>
 
@@ -193,10 +176,6 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
                 ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
                 : stage === 'resolved'
                 ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                : isYellow
-                ? 'bg-amber-500/10 text-amber-300 border border-amber-500/30'
-                : isPink
-                ? 'bg-pink-500/10 text-pink-300 border border-pink-500/30'
                 : 'bg-cyan-500/10 text-cyan-300 border border-cyan-500/30'
             }`}
           >
@@ -205,21 +184,21 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
         </div>
 
         {/* Robot SVG Graphics Container (Centered & Proportionate) */}
-        <div className="relative w-full max-w-[210px] aspect-[4/4.8] flex items-center justify-center my-0.5">
+        <div className="relative w-full max-w-[150px] aspect-[4/4.8] flex items-center justify-center my-0.5">
           <svg
             viewBox="0 0 400 500"
-            className="w-full h-full filter drop-shadow-[0_8px_16px_rgba(0,0,0,0.5)] select-none"
+            className="w-full h-full select-none"
           >
             <defs>
               <linearGradient id="leftChassisGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor={isYellow ? '#2d2514' : isBlue ? '#1e293b' : '#332738'} />
-                <stop offset="50%" stopColor={isYellow ? '#19150b' : isBlue ? '#0f172a' : '#1e1b2e'} />
-                <stop offset="100%" stopColor={isYellow ? '#0e0b06' : isBlue ? '#090d16' : '#14121f'} />
+                <stop offset="0%" stopColor="#1e293b" />
+                <stop offset="50%" stopColor="#0f172a" />
+                <stop offset="100%" stopColor="#090d16" />
               </linearGradient>
 
               <linearGradient id="leftPlateGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor={isYellow ? '#4a3d24' : isBlue ? '#334155' : '#4a384f'} />
-                <stop offset="100%" stopColor={isYellow ? '#282113' : isBlue ? '#1e293b' : '#281e2b'} />
+                <stop offset="0%" stopColor="#334155" />
+                <stop offset="100%" stopColor="#1e293b" />
               </linearGradient>
 
               <radialGradient id="leftReactorGlow" cx="50%" cy="50%" r="50%">
@@ -242,7 +221,7 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
             <path
               d="M 110,180 L 290,180 L 275,370 L 200,400 L 125,370 Z"
               fill="url(#leftChassisGrad)"
-              stroke={isYellow ? '#eab308' : isBlue ? '#38bdf8' : '#f472b6'}
+              stroke={glowColor}
               strokeWidth="2.5"
               strokeOpacity="0.7"
             />
@@ -288,7 +267,7 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
               onMouseLeave={() => setHoverZone(null)}
             >
               <rect x="55" y="225" width="30" height="90" rx="12" fill="url(#leftChassisGrad)" stroke="#475569" strokeWidth="2" />
-              <rect x="53" y="245" width="34" height="40" rx="4" fill="#0f172a" stroke={isYellow ? '#eab308' : isBlue ? '#38bdf8' : '#f472b6'} strokeWidth="1.5" strokeDasharray="3 3" />
+              <rect x="53" y="245" width="34" height="40" rx="4" fill="#0f172a" stroke={glowColor} strokeWidth="1.5" strokeDasharray="3 3" />
               <text x="70" y="268" textAnchor="middle" fill={glowColor} fontSize="9" fontFamily="monospace">PA</text>
             </g>
 
@@ -314,8 +293,8 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
             >
               <path
                 d="M 155,340 L 245,340 L 235,385 L 165,385 Z"
-                fill={hoverZone === 'abdomen' ? (isYellow ? 'rgba(234, 179, 8, 0.2)' : 'rgba(56, 189, 248, 0.15)') : '#0f172a'}
-                stroke={isYellow ? '#ca8a04' : '#334155'}
+                fill={hoverZone === 'abdomen' ? 'var(--color-cyan-950)' : '#0f172a'}
+                stroke="#334155"
                 strokeWidth="1.5"
               />
               <circle cx="200" cy="362" r="4" fill="#475569" />
@@ -335,7 +314,7 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
                 height="115"
                 rx="28"
                 fill="url(#leftChassisGrad)"
-                stroke={isYellow ? '#eab308' : isBlue ? '#38bdf8' : '#f472b6'}
+                stroke={glowColor}
                 strokeWidth="2.5"
               />
               <rect x="110" y="70" width="15" height="40" rx="5" fill="#334155" stroke="#475569" strokeWidth="1.5" />
@@ -377,7 +356,7 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
               {vitals.painScore >= 7 && (
                 <path
                   d="M 252,65 C 252,61 247,56 247,56 C 247,56 242,61 242,65 C 242,68 244,70 247,70 C 250,70 252,68 252,65 Z"
-                  fill="#38bdf8"
+                  fill={glowColor}
                   opacity="0.9"
                   className="animate-bounce"
                 />
@@ -429,7 +408,7 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
         </div>
 
         {/* Mini Oscilloscope ECG Strip */}
-        <div className="bg-[#050c14] border border-cyan-950/80 rounded-lg p-1 shadow-inner">
+        <div className="bg-slate-950 border border-cyan-950/80 rounded-lg p-1 shadow-inner">
           <div className="flex items-center justify-between text-[9px] font-mono text-cyan-400/80 mb-0.5 px-0.5">
             <span>ECG Derivación II</span>
             {hasStElevation && (
@@ -475,11 +454,11 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
           >
             <div className="flex items-center justify-between text-[10px] text-slate-400">
               <span className="flex items-center gap-1">
-                <Heart className={`w-3 h-3 ${isFcPathological ? 'text-rose-400 animate-pulse' : 'text-rose-500'}`} /> FC
+                <Heart className={`w-3 h-3 ${isFcPathological ? 'text-rose-400 animate-pulse' : 'text-cyan-400'}`} /> FC
               </span>
               <span className="text-[9px]">lpm</span>
             </div>
-            <div className={`text-base font-bold mt-0.5 ${isFcPathological ? 'text-rose-400' : 'text-rose-400'}`}>
+            <div className={`text-base font-bold mt-0.5 ${isFcPathological ? 'text-rose-400' : 'text-cyan-400'}`}>
               {vitals.heartRate}
             </div>
             <div className={`text-[9px] truncate ${isFcPathological ? 'text-rose-400/80' : 'text-slate-500'}`}>
@@ -523,11 +502,11 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
           >
             <div className="flex items-center justify-between text-[10px] text-slate-400">
               <span className="flex items-center gap-1">
-                <Thermometer className={`w-3 h-3 ${isTempPathological ? 'text-orange-400' : 'text-orange-300'}`} /> Temp
+                <Thermometer className={`w-3 h-3 ${isTempPathological ? 'text-orange-400' : 'text-cyan-400'}`} /> Temp
               </span>
               <span className="text-[9px]">°C</span>
             </div>
-            <div className={`text-base font-bold mt-0.5 ${isTempPathological ? 'text-orange-400' : 'text-orange-300'}`}>
+            <div className={`text-base font-bold mt-0.5 ${isTempPathological ? 'text-orange-400' : 'text-cyan-400'}`}>
               {vitals.temperature.toFixed(1)}°
             </div>
             <div className={`text-[9px] truncate ${isTempPathological ? 'text-orange-400/80' : 'text-slate-500'}`}>
