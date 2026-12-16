@@ -83,40 +83,6 @@ button.bg-cyan-600:hover { background: var(--color-cyan-400); }
 .module-summary { grid-column:1/-1; color:var(--color-slate-300); font-size:15px; line-height:1.5; }
 .module-arrow { color:var(--color-cyan-400); }
 .random-case { width:100%; margin-top:16px; padding-block:18px; font-weight:600; background:transparent; }
-.workspace { --panel-height:max(670px,calc(100dvh - 128px)); }
-.chat-panel,.order-panel { height:var(--panel-height); }
-.chat-heading { flex-wrap:wrap; gap:5px; }
-.complaint { width:100%; font-size:13px; line-height:1.4; }
-.messages { min-height:0; overflow-wrap:anywhere; user-select:text; }
-.messages p { font-size:16px; line-height:1.55; }
-.suggestions { display:grid; grid-template-columns:repeat(3,1fr); flex:none; }
-.suggestions span {display:none}
-.suggestions button { white-space:normal; font-size:13px; min-height:42px; line-height:1.25; border-radius:10px; }
-.chat-panel form,.order-panel form { flex:none; }
-form input { min-width:0; font-size:16px; min-height:46px; }
-form button { min-width:44px; min-height:44px; justify-content:center; }
-.monitor { font-variant-numeric:tabular-nums; }
-.monitor .text-base { font-size:23px; line-height:1.25; }
-.monitor :is(.text-\[9px\],.text-\[10px\]) { font-size:11px; }
-.monitor canvas { height:42px; }
-.order-panel .text-xs { font-size:13px; }
-.order-panel button { min-height:32px; }
-@media(max-width:1023px) {
-  header { padding-top:env(safe-area-inset-top); }
-  header button, .monitor button, .order-panel button { min-height:44px; min-width:44px; justify-content:center; }
-  .workspace { padding-bottom:8px; }
-  .mobile-view,.mobile-view>.w-full:has(.chat-panel),.chat-panel { height:100%; }
-  .order-panel { height:max(530px,calc(100dvh - 170px)); }
-  .monitor { flex-direction:column-reverse; }
-  .monitor .text-base { font-size:26px; }
-  .monitor :is(.text-\[9px\],.text-\[10px\]) { font-size:13px; }
-  .toolbar { gap:4px; }
-  .brand span:not(:first-child),.brand .truncate { display:none; }
-  .toolbar .reason { padding:0; width:44px; }
-  .reason span,.reason svg:last-child { display:none; }
-  .reason svg:first-child { width:20px; height:20px; }
-  .toolbar .absolute.right-0 { position:fixed; top:60px; right:12px; }
-}
 @media(max-width:700px) {
   .trace { display:none; }
   .start-heading { margin:24px 0 20px; }
@@ -126,25 +92,4 @@ form button { min-width:44px; min-height:44px; justify-content:center; }
   .module-title { font-size:18px; }
   .module-summary { font-size:13px; line-height:1.4; }
   .random-case { margin-top:10px; }
-  .suggestions { grid-template-columns:repeat(2,1fr); }
-  .suggestions button { min-height:44px; font-size:12px; }
-  .chat-panel form button { padding:10px; }
-  .chat-panel form input { padding-inline:10px; }
-  .chat-panel form { gap:6px; }
-  .chat-heading { padding:9px 12px; }
-  .messages p { font-size:15px; }
-  .brand>div:first-child {display:none}
-  .toolbar button {padding-inline:6px}
-}
-@media(max-height:680px) {
-  .suggestions { max-height:58px; overflow-y:auto; }
-  .complaint {display:none}
-}
-.order-tabs button { padding-inline:2px; gap:3px; }
-.order-tabs button svg { display:none; }
-.order-tabs button .truncate { font-size:12px; }
-@media(max-width:370px) {
-  .toolbar button span.truncate {max-width:55px}
-  .toolbar {gap:2px}
-  .order-tabs button .truncate {font-size:11px}
 }

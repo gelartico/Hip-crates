@@ -1,17 +1,19 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ChatMessage, ClinicalCase } from '../types/clinical';
-import { Send, Mic, MicOff, Volume2, Bot, AlertCircle, Stethoscope } from 'lucide-react';
+import { ChatMessage, ClinicalCase, NursingLogEntry } from '../types/clinical';
+import { Send, Mic, MicOff, Volume2, AlertCircle, Stethoscope } from 'lucide-react';
 import { medicalAudio } from '../utils/audioSynth';
 
 interface ChatTerminalProps {
   messages: ChatMessage[];
+  logs: NursingLogEntry[];
+  visible: boolean;
   clinicalCase: ClinicalCase;
   isSimulating: boolean;
   onSendMessage: (text: string) => void;
 }
 
 export const ChatTerminal: React.FC<ChatTerminalProps> = ({
-  messages,
+  messages, logs, visible,
   clinicalCase,
   isSimulating,
   onSendMessage,
@@ -69,13 +71,10 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
     ...caseQuestions,
   ];
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
   useEffect(() => {
-    scrollToBottom();
-  }, [messages, isSimulating]);
+    const list = messagesEndRef.current?.parentElement;
+    if (visible && list) list.scrollTop = list.scrollHeight;
+  }, [messages, logs, isSimulating, visible]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,44 +133,38 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
     }
   };
 
+  // Insert orders in reverse so simultaneous orders keep their original sequence.
+  // The admission log sets the hospital clock but is not a student action.
+  let clock = logs[0]?.timestamp;
+  const entries: (ChatMessage | NursingLogEntry)[] = [...messages];
+  for (const log of logs.slice(1).reverse()) {
+    entries.splice(log.afterMessages ?? messages.length, 0, log);
+  }
+
   return (
-    <div className="chat-panel flex flex-col bg-slate-900/95 border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
-      {/* 1. Header Bar: Solo nombre del paciente, edad e insignia con motivo de consulta */}
-      <div className="chat-heading px-3.5 py-2.5 border-b border-slate-800/90 flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div
-            className="size-8 rounded-full flex items-center justify-center shrink-0 bg-cyan-950 border border-cyan-800 text-cyan-300"
-          >
-            <Bot className="w-4 h-4" />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-semibold text-slate-100 truncate">
-                {clinicalCase.patientName || 'Hipócrates'}
-              </h2>
-              <span className="text-xs text-slate-400 font-mono">
-                {clinicalCase.age}a · {clinicalCase.gender === 'femenino' ? 'F' : 'M'}
-              </span>
-              <span className="inline-flex items-center gap-1 text-[10px] text-emerald-400 font-mono hidden sm:inline-flex">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                En consulta
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Insignia / Badge con el motivo de consulta */}
-        <div className="complaint text-[11px] font-mono px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 text-slate-300 shrink-0">
-          <span className="text-slate-500 mr-1.5">Motivo:</span>
-          <span className="text-cyan-300 font-medium">
-            {clinicalCase.chiefComplaint || 'Consulta médica'}
-          </span>
-        </div>
-      </div>
-
-      {/* 2. Messages Scroll Area (WhatsApp / Telegram style) */}
-      <div className="messages flex-1 p-3 sm:p-4 overflow-y-auto space-y-2.5 bg-slate-900/60">
-        {messages.map((msg) => {
+    <div className="chat-panel flex flex-col">
+      <div className="messages flex-1 overflow-y-auto" role="log" aria-label="Registro cronológico">
+        {entries.map((msg) => {
+          if ('orderText' in msg) {
+            clock = msg.timestamp;
+            const label = msg.tipo === 'rechazado' ? 'Rechazo' : msg.tipo === 'tratamiento' ? 'Conducta' : 'Estudio';
+            return <article key={msg.id} className="entry event">
+              <time>{clock}</time><b>{label}</b>
+              <details>
+                <summary>{msg.orderText} · {msg.department}</summary>
+                <p>{msg.responseText}</p>
+                {Object.entries(msg.valores ?? {}).map(([name, value]) => <div key={name}>{name} · {value}</div>)}
+              </details>
+            </article>;
+          }
+          if (msg.type === 'treatment') {
+            return <article key={msg.id} className="entry event">
+              <time>{clock}</time><b>Conducta</b><p>{msg.text}</p>
+              <button type="button" title="Escuchar audio" onClick={() => medicalAudio.speakText(msg.text, !isMale)}>
+                <Volume2 size={17}/>
+              </button>
+            </article>;
+          }
           const isStudent = msg.sender === 'student';
           const isSystem = msg.sender === 'system';
 
@@ -188,17 +181,10 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
           }
 
           return (
-            <div
-              key={msg.id}
-              className={`flex w-full ${isStudent ? 'justify-end' : 'justify-start'}`}
-            >
-              <div
-                className={`max-w-[85%] sm:max-w-[78%] px-3.5 py-2.5 rounded-2xl shadow-sm text-xs sm:text-sm leading-relaxed ${
-                  isStudent
-                    ? 'bg-cyan-950 text-white rounded-tr-xs'
-                    : 'bg-slate-800/95 text-slate-100 border border-slate-700/60 rounded-tl-xs'
-                }`}
-              >
+            <article className="entry" key={msg.id}>
+              <time>{clock}</time>
+              <b>{isStudent ? 'Tú' : 'Paciente'}</b>
+              <div className="entry-body">
                 {/* Formatter for JSON code blocks, physical findings with asterisks, and text */}
                 {msg.text.includes('```') ? (
                   <div className="space-y-2">
@@ -232,7 +218,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
                       return (
                         <div
                           key={pIdx}
-                          className="my-1.5 p-2 rounded-lg bg-slate-950/80 border border-cyan-900/50 text-cyan-200 text-xs font-mono flex items-start gap-1.5"
+                          className="my-1.5 text-cyan-400 text-xs font-mono flex items-start gap-1.5"
                         >
                           <Stethoscope className="w-3.5 h-3.5 text-cyan-400 shrink-0 mt-0.5" />
                           <div>{paragraph.replace(/\*/g, '')}</div>
@@ -243,27 +229,12 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
                   })
                 )}
 
-                {/* Subtitle footer inside bubble: Voice speaker & timestamp */}
-                <div
-                  className={`flex items-center justify-end gap-1.5 mt-1 pt-0.5 text-[10px] font-mono ${
-                    isStudent ? 'text-cyan-100' : 'text-slate-400'
-                  }`}
-                >
-                  {!isStudent && (
-                    <button
-                      type="button"
-                      onClick={() => medicalAudio.speakText(msg.text, !isMale)}
-                      className="text-slate-400 hover:text-cyan-400 transition-colors mr-auto flex items-center gap-1"
-                      title="Escuchar audio"
-                    >
-                      <Volume2 className="w-3 h-3" />
-                      <span className="text-[9px]">Voz</span>
-                    </button>
-                  )}
-                  <span>{msg.timestamp}</span>
-                </div>
               </div>
-            </div>
+              {!isStudent && <button type="button" title="Escuchar audio"
+                onClick={() => medicalAudio.speakText(msg.text, !isMale)}>
+                <Volume2 size={17}/>
+              </button>}
+            </article>
           );
         })}
 
@@ -319,7 +290,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
           type="text"
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
-          placeholder="Escribe tu pregunta…"
+          placeholder="Escribe una pregunta…"
           disabled={isSimulating}
           className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs sm:text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 font-sans"
         />

@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ClinicalCase, VitalSigns, ClinicalStage } from '../types/clinical';
-import { Heart, Activity, Wind, Thermometer, Volume2, VolumeX, AlertTriangle } from 'lucide-react';
+import { Volume2, VolumeX } from 'lucide-react';
 import { medicalAudio } from '../utils/audioSynth';
 
 interface LeftRobotColumnProps {
   clinicalCase: ClinicalCase;
   vitals: VitalSigns;
   stage: ClinicalStage;
+  onLogs: () => void;
   onSelectAction: (query: string) => void;
 }
 
@@ -14,6 +15,7 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
   clinicalCase,
   vitals,
   stage,
+  onLogs,
   onSelectAction,
 }) => {
   const [hoverZone, setHoverZone] = useState<string | null>(null);
@@ -51,7 +53,7 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
     if (!ctx) return;
 
     const theme = getComputedStyle(canvas);
-    const background = theme.getPropertyValue('--color-slate-950');
+    const background = theme.getPropertyValue('--monitor');
     const trace = theme.getPropertyValue(stage === 'critical' ? '--color-red-400' : '--color-cyan-400');
     let animationFrameId: number;
     let x = 0;
@@ -68,7 +70,7 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
       ctx.fillRect(x, 0, 14, height);
 
       // Grid line
-      ctx.strokeStyle = '#0d2238';
+      ctx.strokeStyle = '#24433f';
       ctx.lineWidth = 1;
       const nearestGridX = Math.floor(x / 18) * 18;
       if (nearestGridX >= x && nearestGridX <= x + 14) {
@@ -130,14 +132,11 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
 
   // Eye and LED color based on stage
   let glowColor = 'var(--color-cyan-400)';
-  let chassisAccent = 'border-slate-800';
 
   if (stage === 'critical' || stage === 'worsened') {
     glowColor = '#ef4444';
-    chassisAccent = 'border-red-500/60 shadow-red-950/50';
   } else if (stage === 'resolved') {
     glowColor = '#10b981';
-    chassisAccent = 'border-emerald-500/50 shadow-emerald-950/40';
   }
 
   const heartBeatSec = (60 / vitals.heartRate).toFixed(2);
@@ -150,39 +149,49 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
   const isTempPathological = vitals.temperature >= 37.8 || vitals.temperature < 35.8;
   const hasStElevation = (clinicalCase.id === 'caso_car_001' || clinicalCase.id === 'caso-01') && stage !== 'resolved';
 
+  const symptoms = clinicalCase.currentSymptoms;
+  const readings = [
+    ['PA', vitals.bpSystolic + '/' + vitals.bpDiastolic, 'mmHg', isPaPathological],
+    ['FC', vitals.heartRate, 'lpm', isFcPathological],
+    ['SpO₂', vitals.oxygenSat, '%', isSatPathological],
+    ['FR', vitals.respRate, 'rpm', false],
+    ['Temp', vitals.temperature.toFixed(1), '°C', isTempPathological],
+    ['EVA', vitals.painScore, '/10', vitals.painScore >= 7],
+  ] as const;
+
   return (
-    <div className="monitor w-full mx-auto flex flex-col gap-2.5">
-      {/* 1. Robot Avatar Chassis Card (Clean & Compact) */}
-      <div
-        className={`bg-slate-900/95 border ${chassisAccent} rounded-2xl p-2.5 sm:p-3 flex flex-col items-center justify-between relative shadow-lg backdrop-blur-xs transition-all duration-300`}
-      >
-        {/* Header Badge */}
-        <div className="w-full flex items-center justify-between mb-1.5 border-b border-slate-800/80 pb-1.5">
-          <div className="flex items-center gap-1.5">
-            <div
-              className="w-2 h-2 rounded-full animate-ping"
-              style={{ backgroundColor: glowColor }}
-            />
-            <span className="text-[11px] font-mono font-bold text-slate-200">
-              Paciente virtual
-            </span>
-          </div>
-
-          <div
-            className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider ${
-              stage === 'critical'
-                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/40 animate-pulse'
-                : stage === 'worsened'
-                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                : stage === 'resolved'
-                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                : 'bg-cyan-500/10 text-cyan-300 border border-cyan-500/30'
-            }`}
-          >
-            {clinicalCase.age}A · {stage === 'resolved' ? 'ESTABLE' : stage === 'worsened' ? 'DETERIORO' : 'SINTOMÁTICO'}
-          </div>
+    <>
+      <section className="vital-strip" aria-label="Signos vitales">
+        <div className="wave">
+          <span>ECG · II</span>
+          {hasStElevation && <span className="text-amber-300"> ST ↑ +3mm</span>}
+          <canvas ref={canvasRef} width={240} height={36}/>
         </div>
-
+        {readings.map(([name, value, unit, abnormal]) =>
+          <div className="reading" key={name}>
+            <span>{name} <i>{unit}</i></span>
+            <strong className={abnormal ? 'alert-value' : ''}>{value}</strong>
+          </div>
+        )}
+        <button onClick={toggleMute} title={isAudioMuted ? 'Activar sonido' : 'Silenciar sonido'}>
+          {isAudioMuted ? <VolumeX size={18}/> : <Volume2 size={18}/>}
+        </button>
+      </section>
+      <aside className="case-file">
+        <h2>Ficha clínica</h2>
+        <p className="case-code">{clinicalCase.code}</p>
+        <p className="case-status">{stage === 'critical' ? 'Crítico' : stage === 'worsened' ? 'Deterioro' :
+          stage === 'resolved' ? 'Estable' : stage === 'improving' ? 'En mejoría' : 'Sintomático'}</p>
+        <dl>
+          {[
+            ['Inicio', symptoms?.onset],
+            ['Localización', symptoms?.painLocation],
+            ['Carácter', symptoms?.painQuality],
+            ['PAM', map + ' mmHg'],
+          ].map(([label, value]) => value && <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        </dl>
+        <button className="log-access" onClick={onLogs}>Registro de enfermería <span>→</span></button>
+        <small>Exploración física</small>
         {/* Robot SVG Graphics Container (Centered & Proportionate) */}
         <div className="relative w-full max-w-[150px] aspect-[4/4.8] flex items-center justify-center my-0.5">
           <svg
@@ -374,156 +383,7 @@ export const LeftRobotColumn: React.FC<LeftRobotColumnProps> = ({
             </div>
           )}
         </div>
-      </div>
-
-      {/* 2. Vital Signs Monitors: 4 Mini-Cards Grid (PA, FC, SatO2, Temp) */}
-      <div className="bg-slate-900/95 border border-slate-800 rounded-2xl p-2.5 sm:p-3 shadow-lg text-white space-y-2">
-        <div className="flex items-center justify-between border-b border-slate-800/80 pb-1.5">
-          <div className="flex items-center gap-1.5">
-            <span className="relative flex h-2 w-2">
-              <span
-                className={`animate-ping absolute inline-flex h-full w-full rounded-full opacity-75 ${
-                  stage === 'critical' || stage === 'worsened' ? 'bg-rose-400' : 'bg-emerald-400'
-                }`}
-              />
-              <span
-                className={`relative inline-flex rounded-full h-2 w-2 ${
-                  stage === 'critical' || stage === 'worsened' ? 'bg-rose-500' : 'bg-emerald-500'
-                }`}
-              />
-            </span>
-            <span className="text-[11px] font-mono font-bold text-slate-200 uppercase tracking-wider">
-              SIGNOS VITALES
-            </span>
-          </div>
-
-          <button
-            onClick={toggleMute}
-            className="flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-mono rounded bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 transition-colors"
-            title={isAudioMuted ? 'Activar sonido' : 'Silenciar sonido'}
-          >
-            {isAudioMuted ? <VolumeX className="w-2.5 h-2.5 text-rose-400" /> : <Volume2 className="w-2.5 h-2.5 text-emerald-400" />}
-            <span>{isAudioMuted ? 'Mute' : 'Beep'}</span>
-          </button>
-        </div>
-
-        {/* Mini Oscilloscope ECG Strip */}
-        <div className="bg-slate-950 border border-cyan-950/80 rounded-lg p-1 shadow-inner">
-          <div className="flex items-center justify-between text-[9px] font-mono text-cyan-400/80 mb-0.5 px-0.5">
-            <span>ECG Derivación II</span>
-            {hasStElevation && (
-              <span className="text-amber-400 font-bold flex items-center gap-0.5">
-                <AlertTriangle className="w-2.5 h-2.5" /> ST ↑ +3mm
-              </span>
-            )}
-          </div>
-          <canvas ref={canvasRef} width={240} height={36} className="w-full h-8 rounded block" />
-        </div>
-
-        {/* 4 Mini-Cards Grid: PA, FC, SatO2, Temp */}
-        <div className="grid grid-cols-2 gap-1.5 text-xs font-mono">
-          {/* 1. PA (Presión Arterial) */}
-          <div
-            className={`p-2 rounded-xl border transition-colors ${
-              isPaPathological
-                ? 'bg-rose-950/30 border-rose-500/50 text-rose-200'
-                : 'bg-slate-950/90 border-slate-800/90 text-slate-200'
-            }`}
-          >
-            <div className="flex items-center justify-between text-[10px] text-slate-400">
-              <span className="flex items-center gap-1">
-                <Activity className={`w-3 h-3 ${isPaPathological ? 'text-rose-400' : 'text-cyan-400'}`} /> PA
-              </span>
-              <span className="text-[9px]">mmHg</span>
-            </div>
-            <div className={`text-base font-bold mt-0.5 ${isPaPathological ? 'text-rose-400' : 'text-cyan-400'}`}>
-              {vitals.bpSystolic}/{vitals.bpDiastolic}
-            </div>
-            <div className={`text-[9px] truncate ${isPaPathological ? 'text-rose-400/80' : 'text-slate-500'}`}>
-              PAM {map} · {vitals.bpSystolic < 90 ? 'Hipotenso' : vitals.bpSystolic >= 140 ? 'Hipertenso' : 'Normal'}
-            </div>
-          </div>
-
-          {/* 2. FC (Frecuencia Cardíaca) */}
-          <div
-            className={`p-2 rounded-xl border transition-colors ${
-              isFcPathological
-                ? 'bg-rose-950/30 border-rose-500/50 text-rose-200'
-                : 'bg-slate-950/90 border-slate-800/90 text-slate-200'
-            }`}
-          >
-            <div className="flex items-center justify-between text-[10px] text-slate-400">
-              <span className="flex items-center gap-1">
-                <Heart className={`w-3 h-3 ${isFcPathological ? 'text-rose-400 animate-pulse' : 'text-cyan-400'}`} /> FC
-              </span>
-              <span className="text-[9px]">lpm</span>
-            </div>
-            <div className={`text-base font-bold mt-0.5 ${isFcPathological ? 'text-rose-400' : 'text-cyan-400'}`}>
-              {vitals.heartRate}
-            </div>
-            <div className={`text-[9px] truncate ${isFcPathological ? 'text-rose-400/80' : 'text-slate-500'}`}>
-              {vitals.heartRate > 100 ? 'Taquicardia' : vitals.heartRate < 60 ? 'Bradicardia' : 'Normal'}
-            </div>
-          </div>
-
-          {/* 3. SatO2 (Saturación de Oxígeno) */}
-          <div
-            className={`p-2 rounded-xl border transition-colors ${
-              isSatPathological
-                ? 'bg-amber-950/30 border-amber-500/50 text-amber-200'
-                : 'bg-slate-950/90 border-slate-800/90 text-slate-200'
-            }`}
-          >
-            <div className="flex items-center justify-between text-[10px] text-slate-400">
-              <span className="flex items-center gap-1">
-                <Wind className={`w-3 h-3 ${isSatPathological ? 'text-amber-400' : 'text-emerald-400'}`} /> SatO2
-              </span>
-              <span className="text-[9px]">%</span>
-            </div>
-            <div
-              className={`text-base font-bold mt-0.5 ${
-                isSatPathological ? 'text-amber-400 animate-pulse' : 'text-emerald-400'
-              }`}
-            >
-              {vitals.oxygenSat}%
-            </div>
-            <div className={`text-[9px] truncate ${isSatPathological ? 'text-amber-400/80' : 'text-slate-500'}`}>
-              {vitals.oxygenSat < 90 ? 'Hipoxemia severa' : vitals.oxygenSat < 95 ? 'Hipoxemia leve' : 'Aire amb.'}
-            </div>
-          </div>
-
-          {/* 4. Temp (Temperatura) */}
-          <div
-            className={`p-2 rounded-xl border transition-colors ${
-              isTempPathological
-                ? 'bg-orange-950/30 border-orange-500/50 text-orange-200'
-                : 'bg-slate-950/90 border-slate-800/90 text-slate-200'
-            }`}
-          >
-            <div className="flex items-center justify-between text-[10px] text-slate-400">
-              <span className="flex items-center gap-1">
-                <Thermometer className={`w-3 h-3 ${isTempPathological ? 'text-orange-400' : 'text-cyan-400'}`} /> Temp
-              </span>
-              <span className="text-[9px]">°C</span>
-            </div>
-            <div className={`text-base font-bold mt-0.5 ${isTempPathological ? 'text-orange-400' : 'text-cyan-400'}`}>
-              {vitals.temperature.toFixed(1)}°
-            </div>
-            <div className={`text-[9px] truncate ${isTempPathological ? 'text-orange-400/80' : 'text-slate-500'}`}>
-              {vitals.temperature >= 38 ? 'Fiebre' : vitals.temperature >= 37.5 ? 'Febrícula' : 'Normotermia'}
-            </div>
-          </div>
-        </div>
-
-        {/* Secondary: FR & EVA Dolor */}
-        <div className="flex items-center justify-between text-[10px] font-mono text-slate-400 px-1 pt-1 border-t border-slate-800/80">
-          <span>FR: <strong className="text-sky-300">{vitals.respRate} rpm</strong></span>
-          <span>EVA: <strong className={vitals.painScore >= 7 ? 'text-rose-400' : vitals.painScore >= 4 ? 'text-amber-400' : 'text-emerald-400'}>{vitals.painScore}/10</strong></span>
-          <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${stage === 'resolved' ? 'bg-emerald-950 text-emerald-300' : 'bg-slate-800 text-slate-300'}`}>
-            {stage === 'resolved' ? 'ESTABLE' : 'ALERTA'}
-          </span>
-        </div>
-      </div>
-    </div>
+      </aside>
+    </>
   );
 };

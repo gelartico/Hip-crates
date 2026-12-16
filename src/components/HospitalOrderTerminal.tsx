@@ -18,8 +18,7 @@ import {
 
 interface HospitalOrderTerminalProps {
   clinicalCase: ClinicalCase;
-  efficiencyPoints: number;
-  elapsedMinutes: number;
+  activeTab: TabType;
   logs: NursingLogEntry[];
   onOrderProcessed: (resolution: OrderResolution, orderText: string) => void;
   onOpenEcg: () => void;
@@ -30,14 +29,13 @@ type TabType = 'estudios' | 'tratamiento' | 'enfermeria';
 
 export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
   clinicalCase,
-  efficiencyPoints,
-  elapsedMinutes,
+  activeTab,
   logs,
   onOrderProcessed,
   onOpenEcg,
   onOpenRadiology,
 }) => {
-  const [activeTab, setActiveTab] = useState<TabType>('estudios');
+
 
   // Search input state
   const [inputText, setInputText] = useState('');
@@ -181,58 +179,6 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
 
   return (
     <div className="order-panel flex flex-col bg-slate-900/95 border border-slate-800 rounded-2xl overflow-hidden shadow-xl text-white">
-      {/* 3 TABS HEADER BAR */}
-      <div className="bg-slate-950 p-2 border-b border-slate-800">
-        <div className="order-tabs grid grid-cols-3 gap-1 p-1 bg-slate-900/80 rounded-xl border border-slate-800">
-          {/* Tab 1: Estudios & Labs */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('estudios')}
-            className={`py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
-              activeTab === 'estudios'
-                ? 'bg-cyan-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-            }`}
-          >
-            <TestTube className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Estudios</span>
-          </button>
-
-          {/* Tab 2: Tratamiento */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('tratamiento')}
-            className={`py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
-              activeTab === 'tratamiento'
-                ? 'bg-cyan-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-            }`}
-          >
-            <Pill className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Tratamiento</span>
-          </button>
-
-          {/* Tab 3: Registro de Enfermería */}
-          <button
-            type="button"
-            onClick={() => setActiveTab('enfermeria')}
-            className={`py-2 px-2 rounded-lg text-xs font-semibold flex items-center justify-center gap-1.5 transition-all relative ${
-              activeTab === 'enfermeria'
-                ? 'bg-cyan-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
-            }`}
-          >
-            <Stethoscope className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Enfermería</span>
-            {logs.length > 0 && (
-              <span className="ml-1 px-1.5 py-0.2 rounded-full bg-slate-950 text-[10px] font-mono font-bold text-cyan-300 border border-slate-800">
-                {logs.length}
-              </span>
-            )}
-          </button>
-        </div>
-      </div>
-
       {/* TAB CONTENT AREA */}
       <div className="flex-1 overflow-y-auto p-3 sm:p-4 bg-slate-900/60 space-y-3.5">
         {/* ========================================================

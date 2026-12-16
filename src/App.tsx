@@ -2,10 +2,7 @@ import React, { useRef, useState } from 'react';
 import { CLINICAL_CASES } from './data/cases';
 import { VitalSigns, ClinicalStage, ChatMessage, NursingLogEntry, ClinicalCase } from './types/clinical';
 import { Header } from './components/Navigation/Header';
-import { BottomTabs, MobileTab } from './components/Navigation/BottomTabs';
-import { LeftRobotColumn } from './components/LeftRobotColumn';
-import { ChatTerminal } from './components/ChatTerminal';
-import { HospitalOrderTerminal } from './components/HospitalOrderTerminal';
+import { Station } from './components/Station';
 import { EcgViewer } from './components/EcgViewer';
 import { RadiologyViewerModal } from './components/RadiologyViewerModal';
 import { ClinicalDebrief } from './components/ClinicalDebrief';
@@ -15,7 +12,7 @@ import { OrderResolution } from './utils/orderSystem';
 import { processStudentInteraction } from './utils/clinicalEngine';
 import { medicalAudio } from './utils/audioSynth';
 import { getClientGeminiApiKey } from './utils/geminiClient';
-import { X, Award } from 'lucide-react';
+import { X } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 const WELCOME_STAGE_0_MESSAGE = `¡Bienvenidos a Hipócrates, el mejor simulador de casos clínicos! 🩺🤖
@@ -41,7 +38,7 @@ export default function App() {
   const [administeredActions, setAdministeredActions] = useState<string[]>([]);
   const [isSimulating, setIsSimulating] = useState<boolean>(false);
   const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState<boolean>(true);
-  const [activeMobileTab, setActiveMobileTab] = useState<MobileTab>('chat');
+
 
   // Efficiency budget & Hospital timer
   const [efficiencyPoints, setEfficiencyPoints] = useState<number>(100);
@@ -237,7 +234,7 @@ export default function App() {
             caseId: activeCase.id,
             currentVitals: vitals,
             currentStage: stage,
-            history: patientMessages.slice(-5),
+            history: patientMessages.slice(-5).map(({ type, ...message }) => message),
             administeredActions,
           }),
         });
@@ -299,6 +296,7 @@ export default function App() {
         id: `msg-${Date.now()}-robodoc`,
         sender: 'robodoc',
         text: result.reply,
+        type: result.actionDetected ? 'treatment' : undefined,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
 
@@ -335,6 +333,7 @@ export default function App() {
       id: `log-${Date.now()}`,
       timestamp: timeFormatted,
       department: resolution.department,
+      afterMessages: patientMessages.length,
       orderText,
       responseText: resolution.responseText,
       cost: resolution.cost,
@@ -458,23 +457,12 @@ export default function App() {
     }
   };
 
-  const hasAbnormalVitals =
-    vitals.bpSystolic < 90 ||
-    vitals.bpSystolic >= 140 ||
-    vitals.heartRate > 100 ||
-    vitals.heartRate < 60 ||
-    vitals.oxygenSat < 92 ||
-    vitals.temperature >= 37.8 ||
-    stage === 'critical' ||
-    stage === 'worsened';
-
   return (
-    <div className="h-[100dvh] min-h-[100dvh] bg-slate-950 text-slate-100 flex flex-col overflow-hidden font-sans select-none selection:bg-cyan-500 selection:text-white">
-      {/* Sticky Header */}
+    <div className="h-[100dvh] bg-slate-950 text-slate-100 font-sans">
+      <div className="station-frame">
       <Header
         currentCase={activeCase}
         cases={casesList}
-        stage={stage}
         onSelectCase={handleSelectCase}
         onResetCase={handleResetCase}
         onOpenCaseCreator={() => setIsCaseCreatorModalOpen(true)}
@@ -483,117 +471,10 @@ export default function App() {
         elapsedMinutes={elapsedMinutes}
       />
 
-      {/* Main Diagnostic Area: Mobile-First Single View (< 768px) & 3-Column Desktop (>= 768px) */}
-      <main className="workspace flex-1 overflow-y-auto overflow-x-hidden relative max-w-[1750px] w-full mx-auto p-2 sm:p-3 pb-24 lg:pb-4">
-        {/* VISTA MÓVIL (< 768px): Solo una vista a la vez (Chat, Signos Vitales u Órdenes) */}
-        <div className="mobile-view block lg:hidden w-full">
-          {activeMobileTab === 'chat' && (
-            <div className="w-full">
-              <ChatTerminal
-                messages={patientMessages}
-                clinicalCase={activeCase}
-                isSimulating={isSimulating}
-                onSendMessage={handleSendPatientMessage}
-              />
-            </div>
-          )}
-
-          {activeMobileTab === 'vitals' && (
-            <div className="w-full max-w-md mx-auto flex flex-col-reverse gap-3">
-              <LeftRobotColumn
-                clinicalCase={activeCase}
-                vitals={vitals}
-                stage={stage}
-                onSelectAction={(query) => {
-                  handleSendPatientMessage(query);
-                  setActiveMobileTab('chat');
-                }}
-              />
-
-              <button
-                type="button"
-                onClick={() => setIsDebriefModalOpen(true)}
-                className="w-full min-h-12 py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 text-xs font-mono font-medium flex items-center justify-between transition-colors shadow-sm"
-              >
-                <span className="flex items-center gap-2">
-                  <Award className="w-4 h-4 text-cyan-400" /> Evaluación & Guías Clínicas
-                </span>
-                <span className="text-xs text-cyan-400">Ver Debrief →</span>
-              </button>
-            </div>
-          )}
-
-          {activeMobileTab === 'orders' && (
-            <div className="w-full max-w-md mx-auto">
-              <HospitalOrderTerminal
-                clinicalCase={activeCase}
-                efficiencyPoints={efficiencyPoints}
-                elapsedMinutes={elapsedMinutes}
-                logs={nursingLogs}
-                onOrderProcessed={handleOrderProcessed}
-                onOpenEcg={() => setIsEcgModalOpen(true)}
-                onOpenRadiology={() => setIsRadiologyModalOpen(true)}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* VISTA ESCRITORIO (>= 768px): Las 3 columnas lado a lado centradas limpiamente */}
-        <div className="hidden lg:flex flex-row items-start justify-center gap-4 w-full">
-          {/* 1. Columna Izquierda: Robot y Constantes (máx 260px) */}
-          <div className="w-[265px] shrink-0 space-y-2.5">
-            <LeftRobotColumn
-              clinicalCase={activeCase}
-              vitals={vitals}
-              stage={stage}
-              onSelectAction={handleSendPatientMessage}
-            />
-
-            <button
-              type="button"
-              onClick={() => setIsDebriefModalOpen(true)}
-              className="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 hover:border-slate-700 text-slate-300 text-xs font-mono font-medium flex items-center justify-between transition-colors shadow-xs"
-            >
-              <span className="flex items-center gap-2">
-                <Award className="w-3.5 h-3.5 text-cyan-400" /> Evaluación Clínica
-              </span>
-              <span className="text-[10px] text-slate-500">Debrief</span>
-            </button>
-          </div>
-
-          {/* 2. Columna Central: Chat Interrogatorio */}
-          <div className="flex-1 min-w-0 max-w-[900px]">
-            <ChatTerminal
-              messages={patientMessages}
-              clinicalCase={activeCase}
-              isSimulating={isSimulating}
-              onSendMessage={handleSendPatientMessage}
-            />
-          </div>
-
-          {/* 3. Columna Derecha: Órdenes y Paraclínicos */}
-          <div className="w-[32%] max-w-[420px] shrink-0">
-            <HospitalOrderTerminal
-              clinicalCase={activeCase}
-              efficiencyPoints={efficiencyPoints}
-              elapsedMinutes={elapsedMinutes}
-              logs={nursingLogs}
-              onOrderProcessed={handleOrderProcessed}
-              onOpenEcg={() => setIsEcgModalOpen(true)}
-              onOpenRadiology={() => setIsRadiologyModalOpen(true)}
-            />
-          </div>
-        </div>
-      </main>
-
-      {/* Barra de Navegación Inferior Móvil (Fase 1: BottomTabs fija con pb-safe) */}
-      <div className="block shrink-0 lg:hidden">
-        <BottomTabs
-          activeTab={activeMobileTab}
-          onTabChange={setActiveMobileTab}
-          logsCount={nursingLogs.length}
-          hasAbnormalVitals={hasAbnormalVitals}
-        />
+      <Station key={activeCase.id + session.current} patient={activeCase} vitals={vitals} stage={stage}
+        messages={patientMessages} logs={nursingLogs} busy={isSimulating} send={handleSendPatientMessage}
+        order={handleOrderProcessed} ecg={() => setIsEcgModalOpen(true)}
+        radiology={() => setIsRadiologyModalOpen(true)} evaluate={() => setIsDebriefModalOpen(true)}/>
       </div>
 
       {/* Modal Visor Radiológico [Pedir Rx / Placa] */}
@@ -653,10 +534,6 @@ export default function App() {
         onClose={() => setIsWelcomeModalOpen(false)}
       />
 
-      {/* Quiet Footer (solo visible en pantallas grandes para no estorbar en móviles) */}
-      <footer className="hidden lg:block border-t border-slate-900 py-2.5 px-4 text-center text-xs text-slate-400">
-        Hipócrates · Simulador Interactivo de Casos Clínicos de Medicina Interna · Modo Paciente & Creador de Casos (Docente)
-      </footer>
     </div>
   );
 }

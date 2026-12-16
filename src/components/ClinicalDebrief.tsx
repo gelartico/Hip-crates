@@ -36,7 +36,7 @@ export const ClinicalDebrief: React.FC<ClinicalDebriefProps> = ({
                 Evaluación de Competencias Clínicas en Medicina Interna
               </h3>
               <p className="text-xs text-slate-400 font-mono">
-                Caso: {clinicalCase.code} · Diagnóstico: {clinicalCase.targetDiagnosis}
+                Caso: {clinicalCase.code}
               </p>
             </div>
           </div>
