@@ -13,24 +13,14 @@ export const ClinicalDebrief: React.FC<ClinicalDebriefProps> = ({
   administeredActions,
   stage: _stage,
 }) => {
-  // Calculate competency checklist score
-  const isEcgDone = true; // In complementary studies
-  const isAspirinDone = administeredActions.includes('aspirin_loading');
-  const isSecondAntiplatelet = administeredActions.includes('second_antiplatelet');
-  const isReperfusionDone = administeredActions.includes('urgent_reperfusion');
-  const isPainAddressed = administeredActions.includes('nitrates_sublingual') || administeredActions.includes('morphine_analgesia');
-
-  const criteria = [
-    { label: 'Reconocimiento precoz de dolor torácico isquémico típico (Alicia)', passed: true },
-    { label: 'Obtención e interpretación del ECG 12D en < 10 minutos', passed: isEcgDone },
-    { label: 'Antiagregación plaquetaria con Ácido Acetilsalicílico (AAS)', passed: isAspirinDone },
-    { label: 'Segundo antiagregante plaquetario (Ticagrelor / Clopidogrel)', passed: isSecondAntiplatelet },
-    { label: 'Alivio antiisquémico del dolor (Nitratos o Morfina IV)', passed: isPainAddressed },
-    { label: 'Activación urgente de Código Infarto / Angioplastia Primaria (ICP)', passed: isReperfusionDone },
-  ];
+  const criteria = clinicalCase.id === 'caso_car_001'
+    ? cardioCriteria(administeredActions)
+    : (clinicalCase.expectedActions ?? [])
+        .filter(action => action.isCorrect && action.isMandatory)
+        .map(action => ({ label: action.name, passed: administeredActions.includes(action.id) }));
 
   const passedCount = criteria.filter((c) => c.passed).length;
-  const scorePercent = Math.round((passedCount / criteria.length) * 100);
+  const scorePercent = criteria.length ? Math.round((passedCount / criteria.length) * 100) : null;
 
   return (
     <div className="space-y-4">
@@ -51,6 +41,9 @@ export const ClinicalDebrief: React.FC<ClinicalDebriefProps> = ({
             </div>
           </div>
 
+          {scorePercent === null ? (
+            <span className="text-xs text-slate-400">Evaluación no disponible para este caso.</span>
+          ) : (
           <div className="flex items-center gap-3 self-end sm:self-auto">
             <div className="text-right">
               <div className="text-xs font-mono text-slate-400">Puntaje Clínico:</div>
@@ -71,6 +64,7 @@ export const ClinicalDebrief: React.FC<ClinicalDebriefProps> = ({
               />
             </div>
           </div>
+          )}
         </div>
 
         {/* Criteria Checklist */}
@@ -95,7 +89,7 @@ export const ClinicalDebrief: React.FC<ClinicalDebriefProps> = ({
         </div>
       </div>
 
-      {/* Clinical Pearl Box */}
+      {clinicalCase.debriefNotes && <>
       <div className="bg-gradient-to-r from-cyan-950/30 to-blue-950/20 border border-cyan-800/60 rounded-xl p-4 sm:p-5 text-slate-200 shadow-md">
         <div className="flex items-center gap-2 text-cyan-400 font-mono font-bold text-xs uppercase mb-2">
           <Lightbulb className="w-4 h-4" /> Perla Clínica Fundamental
@@ -114,7 +108,7 @@ export const ClinicalDebrief: React.FC<ClinicalDebriefProps> = ({
           <AlertCircle className="w-4 h-4" /> Errores Frecuentes a Evitar (Pitfalls de Guardia)
         </div>
         <ul className="space-y-2 text-xs text-slate-300">
-          {clinicalCase.debriefNotes.keyPitfalls.map((pitfall, pIdx) => (
+          {clinicalCase.debriefNotes.keyPitfalls?.map((pitfall, pIdx) => (
             <li key={pIdx} className="flex items-start gap-2">
               <span className="text-amber-500 font-bold shrink-0">•</span>
               <span>{pitfall}</span>
@@ -122,6 +116,22 @@ export const ClinicalDebrief: React.FC<ClinicalDebriefProps> = ({
           ))}
         </ul>
       </div>
+      </>}
     </div>
   );
 };
+
+function cardioCriteria(administeredActions: string[]) {
+  // La app no registra el reconocimiento del dolor ni la interpretación del ECG a tiempo.
+  const isAspirinDone = administeredActions.includes('aspirin_loading');
+  const isSecondAntiplatelet = administeredActions.includes('second_antiplatelet');
+  const isReperfusionDone = administeredActions.includes('urgent_reperfusion');
+  const isPainAddressed = administeredActions.includes('nitrates_sublingual') || administeredActions.includes('morphine_analgesia');
+
+  return [
+    { label: 'Antiagregación plaquetaria con Ácido Acetilsalicílico (AAS)', passed: isAspirinDone },
+    { label: 'Segundo antiagregante plaquetario (Ticagrelor / Clopidogrel)', passed: isSecondAntiplatelet },
+    { label: 'Alivio antiisquémico del dolor (Nitratos o Morfina IV)', passed: isPainAddressed },
+    { label: 'Activación urgente de Código Infarto / Angioplastia Primaria (ICP)', passed: isReperfusionDone },
+  ];
+}

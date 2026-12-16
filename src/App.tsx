@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { CLINICAL_CASES } from './data/cases';
 import { VitalSigns, ClinicalStage, ChatMessage, NursingLogEntry, ClinicalCase } from './types/clinical';
 import { Header } from './components/Navigation/Header';
@@ -31,6 +31,7 @@ Por favor, selecciona el módulo o especialidad que deseas practicar hoy:
 *Escribe el número o el nombre del módulo para comenzar el caso.*`;
 
 export default function App() {
+  const session = useRef(0);
   const [casesList, setCasesList] = useState<ClinicalCase[]>(CLINICAL_CASES);
   const [currentCaseId, setCurrentCaseId] = useState<string>('caso_resp_001');
   const activeCase = casesList.find((c) => c.id === currentCaseId) || casesList[0];
@@ -154,6 +155,8 @@ export default function App() {
     setAdministeredActions([]);
     setEfficiencyPoints(100);
     setElapsedMinutes(0);
+    session.current++;
+    setIsSimulating(false);
     setPatientMessages([getInitialMessage(selectedCase)]);
     setNursingLogs(getInitialNursingLogs());
     setIsWelcomeModalOpen(false);
@@ -168,6 +171,8 @@ export default function App() {
     setAdministeredActions([]);
     setEfficiencyPoints(100);
     setElapsedMinutes(0);
+    session.current++;
+    setIsSimulating(false);
     setPatientMessages([getInitialMessage(activeCase)]);
     setNursingLogs(getInitialNursingLogs());
   };
@@ -181,6 +186,8 @@ export default function App() {
     setAdministeredActions([]);
     setEfficiencyPoints(100);
     setElapsedMinutes(0);
+    session.current++;
+    setIsSimulating(false);
     setPatientMessages([getInitialMessage(newCase)]);
     setNursingLogs(getInitialNursingLogs());
   };
@@ -194,6 +201,8 @@ export default function App() {
     setAdministeredActions([]);
     setEfficiencyPoints(100);
     setElapsedMinutes(0);
+    session.current++;
+    setIsSimulating(false);
     setPatientMessages([getInitialMessage(newCase)]);
     setNursingLogs(getInitialNursingLogs());
   };
@@ -204,6 +213,7 @@ export default function App() {
   const handleSendPatientMessage = async (text: string) => {
     if (!text.trim() || isSimulating) return;
 
+    const requestSession = session.current;
     const studentMessage: ChatMessage = {
       id: `msg-${Date.now()}-student`,
       sender: 'student',
@@ -249,6 +259,8 @@ export default function App() {
         );
       }
 
+      if (requestSession !== session.current) return;
+      let speaker = activeCase;
       if (result.isWelcomeStage) {
         setIsWelcomeModalOpen(true);
       }
@@ -256,6 +268,7 @@ export default function App() {
       if (result.selectedCaseId) {
         const nextCase = casesList.find((c) => c.id === result.selectedCaseId);
         if (nextCase) {
+          speaker = nextCase;
           setCurrentCaseId(nextCase.id);
           setVitals({ ...nextCase.initialVitals });
           setStage('initial');
@@ -289,14 +302,14 @@ export default function App() {
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
 
-      setPatientMessages((prev) => [...prev, robodocMessage]);
+      setPatientMessages((prev) => result.selectedCaseId ? [robodocMessage] : [...prev, robodocMessage]);
 
       // Voice synthesis
-      medicalAudio.speakText(result.reply, activeCase.gender === 'femenino');
+      medicalAudio.speakText(result.reply, speaker.gender === 'femenino');
     } catch (err) {
       console.error('Error handling student query:', err);
     } finally {
-      setIsSimulating(false);
+      if (requestSession === session.current) setIsSimulating(false);
     }
   };
 

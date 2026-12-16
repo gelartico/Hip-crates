@@ -30,7 +30,7 @@ app.post('/api/chat', async (req: Request, res: Response) => {
   try {
     const {
       message,
-      caseId = 'caso_001',
+      caseId = 'caso_resp_001',
       currentVitals,
       currentStage = 'initial',
       history = [],
@@ -104,7 +104,8 @@ app.post('/api/chat', async (req: Request, res: Response) => {
       });
     }
 
-    const currentCase = CLINICAL_CASES.find((c) => c.id === caseId) || CLINICAL_CASES[0];
+    const currentCase = CLINICAL_CASES.find((c) => c.id === caseId);
+    if (!currentCase) return res.status(404).json({ error: 'Caso no encontrado' });
 
     // ========================================================
     // DETECT MODO ADMINISTRADOR (CREADOR DE CASOS)
