@@ -8,11 +8,42 @@ export interface ProcessResult {
   vitalUpdates?: Partial<VitalSigns>;
   stageUpdate?: ClinicalStage;
   actionDetected?: string;
+  selectedCaseId?: string;
   evaluationFeedback?: {
     isPositive: boolean;
     title: string;
     description: string;
   };
+}
+
+const interviews: Record<string, {
+  complaint: string;
+  onset: string;
+  radiation: string;
+  associated: string;
+}> = {
+  caso_resp_001: {
+    complaint: 'Me falta el aire... tengo fiebre y tos. Me da una puntada en el costado derecho al respirar hondo o toser.',
+    onset: 'Empecé hace 48 horas, de golpe, con fiebre y escalofríos.',
+    radiation: 'Me duele aquí, en el costado derecho... no noto que se vaya a otro sitio.',
+    associated: 'Tengo fiebre y escalofríos... al toser saco flema de color herrumbroso y me falta el aire.',
+  },
+  caso_neu_001: {
+    complaint: 'No... puedo... mover el brazo... ni la pierna derecha... (me cuesta hablar).',
+    onset: 'Hace... una hora... de golpe... desayunando...',
+    radiation: 'No... no me duele... (intento mover el brazo derecho sin conseguirlo).',
+    associated: 'El brazo... la pierna derecha... no puedo... (intento hablar con dificultad).',
+  },
+  caso_car_001: {
+    complaint: 'Me aprieta muchísimo el centro del pecho... como si tuviera una losa encima.',
+    onset: 'Empezó de golpe hace dos horas... estaba sentado viendo la televisión.',
+    radiation: 'La presión me sube al cuello y a la mandíbula y me baja por el brazo izquierdo.',
+    associated: 'Estoy empapado en sudor frío... tengo náuseas y me falta un poco el aire.',
+  },
+};
+
+function patientReply(reply: string): ProcessResult {
+  return { reply, isPhysicalExam: false, isLabResult: false, isTreatment: false };
 }
 
 export function processStudentInteraction(
@@ -48,47 +79,37 @@ export function processStudentInteraction(
     /^modulo (respiratorio|cardio|neuro|digestivo|1|2|3|4|5)$/i.test(normalized);
 
   if (isModuleSelection) {
-    if (/1|respiratorio/i.test(normalized)) {
-      return {
-        reply: `*(Ficha cargada: Módulo Respiratorio · Caso 01 - NAC Lobar Derecha. Paciente Femenino, 34 años, Robot Rosa).* \n\nAy doctor... (respiro agitada y con mucha dificultad, tosiendo con un pañuelo manchado de esputo herrumbroso)... me arde y me clava una puntada terrible en el costado derecho cada vez que tomo aire... y tengo una fiebre que me hace temblar toda... por favor, ayúdeme...`,
-        isPhysicalExam: false,
-        isLabResult: false,
-        isTreatment: false,
-      };
-    } else if (/2|cardio/i.test(normalized)) {
-      return {
-        reply: `*(Ficha cargada: Módulo Cardio · Caso 01 - IAMCEST Anteroseptal. Paciente Masculino, 58 años, Robot Azul).* \n\nUfff... doctor... (me llevo la mano al centro del pecho con dolor opresivo)... me aprieta horrible desde hace dos horas... siento como si una losa enorme me estuviera aplastando... me entra un sudor muy frío y muchas náuseas... por favor, ayúdeme...`,
-        isPhysicalExam: false,
-        isLabResult: false,
-        isTreatment: false,
-      };
-    } else if (/3|neuro/i.test(normalized)) {
-      return {
-        reply: `*(Ficha cargada: Módulo Neuro · Caso 01 - ACV Isquémico Agudo. Paciente Femenino, 67 años, Robot Rosa).* \n\n...Aaah... d-doc... (intento hablar con angustia pero no me salen las palabras con claridad, desvío la comisura de la boca hacia la izquierda e intento levantar el brazo derecho pero cae inerte)... ...m-me... aaah... (te miro con desesperación buscando ayuda)...`,
-        isPhysicalExam: false,
-        isLabResult: false,
-        isTreatment: false,
-      };
-    } else if (/4|digestivo/i.test(normalized)) {
-      return {
-        reply: `*(Ficha cargada: Módulo Digestivo · Caso 01 - Adenocarcinoma / Esófago de Barrett. Paciente Masculino, 64 años, Robot Amarillo).* \n\nUfff... doctor/a... (me llevo la mano a la boca del estómago con molestia sorda y pesadez)... vengo porque desde hace tres meses tengo un dolor sordo y pesado aquí en el estómago que empeora mucho cada vez que como... además me lleno apenas con dos bocados y ya he perdido 8 kilos... me noto muy cansado y débil... por favor, ayúdeme...`,
-        isPhysicalExam: false,
-        isLabResult: false,
-        isTreatment: false,
-      };
-    } else {
-      return {
-        reply: `*(Hipócrates selecciona un caso al azar de la guardia).* \n\n¡Caso cargado! Inicia la consulta médica con el paciente.`,
-        isPhysicalExam: false,
-        isLabResult: false,
-        isTreatment: false,
-      };
-    }
+    const modules = ['respiratorio', 'cardio', 'neuro', 'digestivo'];
+    const index = modules.findIndex((name, i) => normalized.includes(name) || normalized.includes(String(i + 1)));
+    const selectedCaseId = ['caso_resp_001', 'caso_car_001', 'caso_neu_001', 'caso_dig_001'][
+      index < 0 ? Math.floor(Math.random() * modules.length) : index
+    ];
+    const greeting = selectedCaseId === 'caso_dig_001'
+      ? 'Me duele la boca del estómago... enseguida me siento lleno al comer.'
+      : interviews[selectedCaseId].complaint;
+    return { ...patientReply(greeting), selectedCaseId };
   }
 
   // ==========================================
   // 1. PHYSICAL EXAM REQUESTS (Regla 4: 3ª persona entre asteriscos)
   // ==========================================
+  const interview = interviews[clinicalCase.id];
+  if (interview && !/alerg|antecedente|medicamento|auscult|explor|palp|inspeccion|examino|solicito|administro|indico/.test(normalized)) {
+    if (/cuando|desde hace|tiempo|duracion|empezo|inicio|comenzo|ultima vez/.test(normalized)) {
+      return patientReply(interview.onset);
+    }
+    if (/irradia|se corre|mandibula|cuello|hombro/.test(normalized) ||
+        (clinicalCase.id === 'caso_neu_001' && /duele|dolor/.test(normalized))) {
+      return patientReply(interview.radiation);
+    }
+    if (/sudor|nausea|vomito|fiebre|\btos\b|flema|falta (el )?aire|disnea|otros sintomas/.test(normalized)) {
+      return patientReply(interview.associated);
+    }
+    if (/duele|dolor|que siente|que le pasa|que tiene|respirar|brazo|pierna|hablar/.test(normalized)) {
+      return patientReply(interview.complaint);
+    }
+  }
+
   const isAuscultationCardiac = /auscult|estetoscopio|corazon|ruidos|cardiaco|soplos|foco/i.test(normalized);
   const isAuscultationPulm = /pulmon|respirat|campos|murmullo|crepitan|sibilan|respirar/i.test(normalized);
   const isSkinExam = /piel|diaforesis|sudor|fria|palidez|coloracion|turgencia|pliegue/i.test(normalized);
@@ -317,6 +338,175 @@ export function processStudentInteraction(
   // ==========================================
   // 3. TREATMENT AND CLINICAL ACTIONS (Regla 5)
   // ==========================================
+  if (clinicalCase.id === 'caso_car_001') {
+    const treatment = cardioTreatment(normalized, clinicalCase, currentVitals, currentStage);
+    if (treatment) return treatment;
+  }
+
+  // ==========================================
+  // 4. ANAMNESIS / INTERVIEW QUESTIONS (Reglas 1, 2, 3)
+  // ==========================================
+  // Hypertension / Past history
+  if (/presion|hipertens|tension|antecedentes|enfermedad|cronica|medico|gastritis|reflujo|diabetes/i.test(normalized)) {
+    return {
+      reply: clinicalCase.history.hypertension + ' ' + (clinicalCase.history.otherAntecedents || ''),
+      isPhysicalExam: false,
+      isLabResult: false,
+      isTreatment: false
+    };
+  }
+
+  // Smoking / Habits
+  if (/fuma|tabaco|cigarr|alcohol|drogas|habito/i.test(normalized)) {
+    return {
+      reply: clinicalCase.history.smoking,
+      isPhysicalExam: false,
+      isLabResult: false,
+      isTreatment: false
+    };
+  }
+
+  // Allergies
+  if (/alergia|alergico|reaccion|intoleran/i.test(normalized)) {
+    return {
+      reply: clinicalCase.history.allergies,
+      isPhysicalExam: false,
+      isLabResult: false,
+      isTreatment: false
+    };
+  }
+
+  // Medications
+  if (/medicamento|farmaco|pastilla|tratamiento|\btoma\b|enalapril|droga/i.test(normalized)) {
+    return {
+      reply: clinicalCase.history.medications,
+      isPhysicalExam: false,
+      isLabResult: false,
+      isTreatment: false
+    };
+  }
+
+  // Family history / Surgeries
+  if (/familia|padres|hermanos|operaciones|cirugia/i.test(normalized)) {
+    return {
+      reply: `${clinicalCase.history.familyHistory} ${clinicalCase.history.pastSurgeries}`,
+      isPhysicalExam: false,
+      isLabResult: false,
+      isTreatment: false
+    };
+  }
+
+  if (interview) return patientReply(interview.complaint);
+  if (clinicalCase.id !== 'caso_dig_001' && clinicalCase.id !== 'caso_004') {
+    return patientReply('¿Podría repetir la pregunta, doctor/a?');
+  }
+
+  // Rule 3: Clinical Secrecy - NEVER reveal diagnosis voluntarily!
+  if (/diagnostico|que tiene|que le pasa|enfermedad|cancer|tumor|infarto/i.test(normalized) && /usted|usted cree|diga|piensa/i.test(normalized)) {
+    return {
+      reply: `No lo sé doctor/a... yo solo soy el paciente... Tengo miedo porque noto que he bajado mucho de peso y el malestar no se me quita... ¿Usted qué sospecha? ¿Qué me van a hacer en el hospital?`,
+      isPhysicalExam: false,
+      isLabResult: false,
+      isTreatment: false
+    };
+  }
+
+  // Melena / Stool / Bowel movements (Specific to Caso 004)
+  if (/melena|heces|caca|alquitran|negra|fecal|bano|defec|evacua|deposicion|sangrado/i.test(normalized)) {
+    if (clinicalCase.id === 'caso_004') {
+      return {
+        reply: `Fui dos veces al baño en estas últimas 24 horas, doctor... y salió todo negro, negro brillante como si fuera alquitrán o betún de zapatos, y con un olor pastoso y nauseabundo insoportable... me asustó muchísimo... nunca me había pasado algo así...`,
+        isPhysicalExam: false,
+        isLabResult: false,
+        isTreatment: false
+      };
+    }
+  }
+
+  // Dizziness / Orthostatism / Weakness / Cold sensation (Caso 004)
+  if (/mareo|pararse|incorporar|debil|frio|boca seca|sed|desmayo|lipotimia/i.test(normalized)) {
+    if (clinicalCase.id === 'caso_004') {
+      return {
+        reply: `Tengo la boca sequísima y una sed tremenda, doctor... y cada vez que intento levantarme o sentarme se me oscurece todo, me dan vueltas las cosas y siento que me voy a desplomar... además tengo las manos y los pies helados...`,
+        isPhysicalExam: false,
+        isLabResult: false,
+        isTreatment: false
+      };
+    }
+  }
+
+  // Weight loss / Satiety questions (Specific to Caso 001)
+  if (/peso|adelgaz|kilos|kg|saciedad|llena|apetito|hambre|comida/i.test(normalized)) {
+    if (clinicalCase.id === 'caso_dig_001') {
+      return {
+        reply: `Sí doctor... he perdido 8 kilos en apenas tres meses sin proponérmelo... además me lleno enseguida con dos bocados que pruebe (saciedad precoz) y luego me queda un dolor y pesadez tremenda en la boca del estómago...`,
+        isPhysicalExam: false,
+        isLabResult: false,
+        isTreatment: false
+      };
+    }
+    if (clinicalCase.id === 'caso_004') {
+      return {
+        reply: `No he perdido peso que yo sepa, doctor... pero hace unas semanas sentía un dolor tipo ardor en la boca del estómago que me despertaba a la noche y se me calmaba un poco cuando comía algo... pero ahora casi no tengo apetito por las náuseas y el mareo...`,
+        isPhysicalExam: false,
+        isLabResult: false,
+        isTreatment: false
+      };
+    }
+  }
+
+  // Chief complaint / Pain characteristics (Alicia del dolor)
+  if (/duele|dolor|siente|pesadez|ardor|quemazon|estomago|epigastrio|pecho|opresion|sensacion|molestia/i.test(normalized) && !/irradia|hacia donde|espalda|brazo|cuello/i.test(normalized)) {
+    if (clinicalCase.id === 'caso_dig_001') {
+      return {
+        reply: `Doctor... tengo un dolor sordo y continuo en la boca del estómago (en el epigastrio)... es como una pesadez y ardor que empeora marcadamente cada vez que intento comer algo... y con pocos bocados ya me siento lleno y con náuseas...`,
+        isPhysicalExam: false,
+        isLabResult: false,
+        isTreatment: false
+      };
+    }
+  }
+
+  // Irradiation
+  if (/irradia|hacia donde|corre|mueve|brazo|mandibula|cuello|espalda|hombro/i.test(normalized)) {
+    if (clinicalCase.id === 'caso_dig_001') {
+      return {
+        reply: `No se me va hacia la espalda, doctor... más bien noto como un ardor que me sube hacia el pecho por detrás del esternón, pero el dolor sordo y pesado está fijo en la boca del estómago...`,
+        isPhysicalExam: false,
+        isLabResult: false,
+        isTreatment: false
+      };
+    }
+  }
+
+  // Time / Onset / Duration
+  if (/cuando|tiempo|horas|duracion|empezo|inicio|momento|meses|semanas/i.test(normalized)) {
+    if (clinicalCase.id === 'caso_dig_001') {
+      return {
+        reply: `Empezó hace unos 3 meses poco a poco... al principio creí que era una gastritis común, pero en las últimas 3 semanas el dolor después de comer se ha hecho casi insoportable y no retengo casi nada de comida...`,
+        isPhysicalExam: false,
+        isLabResult: false,
+        isTreatment: false
+      };
+    }
+  }
+
+  // Associated symptoms (nausea, sweat, dyspnea, vomiting, fatigue)
+  if (/nauseas|vomit|sudor|diaforesis|mareo|aire|falta el aire|disnea|fatiga|astenia|cansancio/i.test(normalized)) {
+    if (clinicalCase.id === 'caso_dig_001') {
+      return {
+        reply: `Sí doctor... tengo muchas náuseas después de comer aunque casi no llego a vomitar... y noto una astenia y un cansancio muy marcado, me canso solo al caminar unos metros... y me veo la piel pálida y amarillenta...`,
+        isPhysicalExam: false,
+        isLabResult: false,
+        isTreatment: false
+      };
+    }
+  }
+
+  return patientReply('¿Podría repetir la pregunta, doctor/a?');
+}
+
+function cardioTreatment(normalized: string, clinicalCase: ClinicalCase, currentVitals: VitalSigns, currentStage: ClinicalStage): ProcessResult | undefined {
   // Check for contraindicated actions first
   const isAine = /ibuprofeno|ketorolaco|diclofenaco|naproxeno|aines|meloxicam/i.test(normalized);
   const isDischarge = /alta medica|dar de alta|mandar a casa|reposo en casa|no tiene nada/i.test(normalized);
@@ -506,215 +696,4 @@ export function processStudentInteraction(
       };
     }
   }
-
-  // ==========================================
-  // 4. ANAMNESIS / INTERVIEW QUESTIONS (Reglas 1, 2, 3)
-  // ==========================================
-  // Rule 3: Clinical Secrecy - NEVER reveal diagnosis voluntarily!
-  if (/diagnostico|que tiene|que le pasa|enfermedad|cancer|tumor|infarto/i.test(normalized) && /usted|usted cree|diga|piensa/i.test(normalized)) {
-    return {
-      reply: `No lo sé doctor/a... yo solo soy el paciente... Tengo miedo porque noto que he bajado mucho de peso y el malestar no se me quita... ¿Usted qué sospecha? ¿Qué me van a hacer en el hospital?`,
-      isPhysicalExam: false,
-      isLabResult: false,
-      isTreatment: false
-    };
-  }
-
-  // Melena / Stool / Bowel movements (Specific to Caso 004)
-  if (/melena|heces|caca|alquitran|negra|fecal|bano|defec|evacua|deposicion|sangrado/i.test(normalized)) {
-    if (clinicalCase.id === 'caso_004') {
-      return {
-        reply: `Fui dos veces al baño en estas últimas 24 horas, doctor... y salió todo negro, negro brillante como si fuera alquitrán o betún de zapatos, y con un olor pastoso y nauseabundo insoportable... me asustó muchísimo... nunca me había pasado algo así...`,
-        isPhysicalExam: false,
-        isLabResult: false,
-        isTreatment: false
-      };
-    }
-  }
-
-  // Dizziness / Orthostatism / Weakness / Cold sensation (Caso 004)
-  if (/mareo|pararse|incorporar|debil|frio|boca seca|sed|desmayo|lipotimia/i.test(normalized)) {
-    if (clinicalCase.id === 'caso_004') {
-      return {
-        reply: `Tengo la boca sequísima y una sed tremenda, doctor... y cada vez que intento levantarme o sentarme se me oscurece todo, me dan vueltas las cosas y siento que me voy a desplomar... además tengo las manos y los pies helados...`,
-        isPhysicalExam: false,
-        isLabResult: false,
-        isTreatment: false
-      };
-    }
-  }
-
-  // Weight loss / Satiety questions (Specific to Caso 001)
-  if (/peso|adelgaz|kilos|kg|saciedad|llena|apetito|hambre|comida/i.test(normalized)) {
-    if (clinicalCase.id === 'caso_001') {
-      return {
-        reply: `Sí doctor... he perdido 8 kilos en apenas tres meses sin proponérmelo... además me lleno enseguida con dos bocados que pruebe (saciedad precoz) y luego me queda un dolor y pesadez tremenda en la boca del estómago...`,
-        isPhysicalExam: false,
-        isLabResult: false,
-        isTreatment: false
-      };
-    }
-    if (clinicalCase.id === 'caso_004') {
-      return {
-        reply: `No he perdido peso que yo sepa, doctor... pero hace unas semanas sentía un dolor tipo ardor en la boca del estómago que me despertaba a la noche y se me calmaba un poco cuando comía algo... pero ahora casi no tengo apetito por las náuseas y el mareo...`,
-        isPhysicalExam: false,
-        isLabResult: false,
-        isTreatment: false
-      };
-    }
-  }
-
-  // Chief complaint / Pain characteristics (Alicia del dolor)
-  if (/duele|dolor|siente|pesadez|ardor|quemazon|estomago|epigastrio|pecho|opresion|sensacion|molestia/i.test(normalized) && !/irradia|hacia donde|espalda|brazo|cuello/i.test(normalized)) {
-    if (clinicalCase.id === 'caso_001') {
-      return {
-        reply: `Doctor... tengo un dolor sordo y continuo en la boca del estómago (en el epigastrio)... es como una pesadez y ardor que empeora marcadamente cada vez que intento comer algo... y con pocos bocados ya me siento lleno y con náuseas...`,
-        isPhysicalExam: false,
-        isLabResult: false,
-        isTreatment: false
-      };
-    } else if (clinicalCase.colorTheme === 'blue') {
-      return {
-        reply: `Uff... me aprieta el centro del pecho como si un elefante se me hubiera sentado encima... es una presión constante y pesada... me cuesta respirar hondo porque me ahoga más...`,
-        isPhysicalExam: false,
-        isLabResult: false,
-        isTreatment: false
-      };
-    } else {
-      return {
-        reply: `Ay doctor... siento un dolor punzante terrible cada vez que tomo aire... no puedo respirar hondo porque parece que me clavaran una aguja...`,
-        isPhysicalExam: false,
-        isLabResult: false,
-        isTreatment: false
-      };
-    }
-  }
-
-  // Irradiation
-  if (/irradia|hacia donde|corre|mueve|brazo|mandibula|cuello|espalda|hombro/i.test(normalized)) {
-    if (clinicalCase.id === 'caso_001') {
-      return {
-        reply: `No se me va hacia la espalda, doctor... más bien noto como un ardor que me sube hacia el pecho por detrás del esternón, pero el dolor sordo y pesado está fijo en la boca del estómago...`,
-        isPhysicalExam: false,
-        isLabResult: false,
-        isTreatment: false
-      };
-    }
-    return {
-      reply: `Sí doctor... la opresión me sube por el cuello hasta la mandíbula y noto que me baja por todo el brazo izquierdo... lo siento entumecido y pesado...`,
-      isPhysicalExam: false,
-      isLabResult: false,
-      isTreatment: false
-    };
-  }
-
-  // Time / Onset / Duration
-  if (/cuando|tiempo|horas|duracion|empezo|inicio|momento|meses|semanas/i.test(normalized)) {
-    if (clinicalCase.id === 'caso_001') {
-      return {
-        reply: `Empezó hace unos 3 meses poco a poco... al principio creí que era una gastritis común, pero en las últimas 3 semanas el dolor después de comer se ha hecho casi insoportable y no retengo casi nada de comida...`,
-        isPhysicalExam: false,
-        isLabResult: false,
-        isTreatment: false
-      };
-    }
-    return {
-      reply: `Empezó hace unas dos horas... estaba sentado mirando la televisión en el salón, totalmente en reposo, y de repente me vino este apretón tremendo. No se me ha pasado en ningún momento.`,
-      isPhysicalExam: false,
-      isLabResult: false,
-      isTreatment: false
-    };
-  }
-
-  // Associated symptoms (nausea, sweat, dyspnea, vomiting, fatigue)
-  if (/nauseas|vomit|sudor|diaforesis|mareo|aire|falta el aire|disnea|fatiga|astenia|cansancio/i.test(normalized)) {
-    if (clinicalCase.id === 'caso_001') {
-      return {
-        reply: `Sí doctor... tengo muchas náuseas después de comer aunque casi no llego a vomitar... y noto una astenia y un cansancio muy marcado, me canso solo al caminar unos metros... y me veo la piel pálida y amarillenta...`,
-        isPhysicalExam: false,
-        isLabResult: false,
-        isTreatment: false
-      };
-    }
-    return {
-      reply: `Sí... estoy empapado en sudor frío... tengo el estómago con muchas náuseas y revuelto, y noto que me falta el aire... me entra una angustia tremenda...`,
-      isPhysicalExam: false,
-      isLabResult: false,
-      isTreatment: false
-    };
-  }
-
-  // Hypertension / Past history
-  if (/presion|hipertens|tension|antecedentes|enfermedad|cronica|medico|gastritis|reflujo|diabetes/i.test(normalized)) {
-    return {
-      reply: clinicalCase.history.hypertension + ' ' + (clinicalCase.history.otherAntecedents || ''),
-      isPhysicalExam: false,
-      isLabResult: false,
-      isTreatment: false
-    };
-  }
-
-  // Smoking / Habits
-  if (/fuma|tabaco|cigarr|alcohol|drogas|habito/i.test(normalized)) {
-    return {
-      reply: clinicalCase.history.smoking,
-      isPhysicalExam: false,
-      isLabResult: false,
-      isTreatment: false
-    };
-  }
-
-  // Allergies
-  if (/alergia|alergico|reaccion|intoleran/i.test(normalized)) {
-    return {
-      reply: clinicalCase.history.allergies,
-      isPhysicalExam: false,
-      isLabResult: false,
-      isTreatment: false
-    };
-  }
-
-  // Medications
-  if (/medicamento|farmaco|pastilla|tratamiento|toma|enalapril|droga/i.test(normalized)) {
-    return {
-      reply: clinicalCase.history.medications,
-      isPhysicalExam: false,
-      isLabResult: false,
-      isTreatment: false
-    };
-  }
-
-  // Family history / Surgeries
-  if (/familia|padres|hermanos|operaciones|cirugia/i.test(normalized)) {
-    return {
-      reply: `${clinicalCase.history.familyHistory} ${clinicalCase.history.pastSurgeries}`,
-      isPhysicalExam: false,
-      isLabResult: false,
-      isTreatment: false
-    };
-  }
-
-  // General greeting
-  if (/hola|buenos dias|buenas tardes|que tal|como esta|saludos/i.test(normalized)) {
-    const isMale = clinicalCase.gender === 'masculino';
-    return {
-      reply: isMale
-        ? `Hola doctor... ayy... perdóneme pero me encuentro fatal... me duele muchísimo el pecho desde hace dos horas y me asusta no poder respirar bien...`
-        : `Hola doctor... uff... casi no puedo hablar... me falta mucho el aire y me da una punzada muy fuerte en el pecho...`,
-      isPhysicalExam: false,
-      isLabResult: false,
-      isTreatment: false
-    };
-  }
-
-  // Default fallback honoring symptoms & 1st person
-  const isMale = clinicalCase.gender === 'masculino';
-  return {
-    reply: isMale
-      ? `Ufff... doctor... (se queja llevándose la mano al pecho)... no entiendo bien la pregunta por el dolor... siento mucha opresión aquí en el centro del pecho... ¿puede revisarme o darme algo para este dolor?`
-      : `Ay doctor... me cuesta concentrarme con este ahogo y dolor en el pecho... ¿qué necesita saber exactamente?`,
-    isPhysicalExam: false,
-    isLabResult: false,
-    isTreatment: false
-  };
 }
