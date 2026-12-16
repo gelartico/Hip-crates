@@ -122,16 +122,13 @@ export const ClinicalDebrief: React.FC<ClinicalDebriefProps> = ({
 };
 
 function cardioCriteria(administeredActions: string[]) {
-  // Calculate competency checklist score
-  const isEcgDone = true; // In complementary studies
+  // La app no registra el reconocimiento del dolor ni la interpretación del ECG a tiempo.
   const isAspirinDone = administeredActions.includes('aspirin_loading');
   const isSecondAntiplatelet = administeredActions.includes('second_antiplatelet');
   const isReperfusionDone = administeredActions.includes('urgent_reperfusion');
   const isPainAddressed = administeredActions.includes('nitrates_sublingual') || administeredActions.includes('morphine_analgesia');
 
   return [
-    { label: 'Reconocimiento precoz de dolor torácico isquémico típico (Alicia)', passed: true },
-    { label: 'Obtención e interpretación del ECG 12D en < 10 minutos', passed: isEcgDone },
     { label: 'Antiagregación plaquetaria con Ácido Acetilsalicílico (AAS)', passed: isAspirinDone },
     { label: 'Segundo antiagregante plaquetario (Ticagrelor / Clopidogrel)', passed: isSecondAntiplatelet },
     { label: 'Alivio antiisquémico del dolor (Nitratos o Morfina IV)', passed: isPainAddressed },

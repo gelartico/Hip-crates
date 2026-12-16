@@ -24,7 +24,7 @@ const interviews: Record<string, {
 }> = {
   caso_resp_001: {
     complaint: 'Me falta el aire... tengo fiebre y tos. Me da una puntada en el costado derecho al respirar hondo o toser.',
-    onset: 'Empecé hace 48 horas, de golpe, con fiebre y escalofríos.',
+    onset: 'Empecé hace 48 horas, de golpe, con escalofríos. El termómetro llegó a marcar 39 °C.',
     radiation: 'Me duele aquí, en el costado derecho... no noto que se vaya a otro sitio.',
     associated: 'Tengo fiebre y escalofríos... al toser saco flema de color herrumbroso y me falta el aire.',
   },

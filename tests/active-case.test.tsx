@@ -41,6 +41,8 @@ for (const [module, complaint, onset, orders] of [
     assert.match(html, />100%/);
     if (module === 'car') {
       assert.match(html, /Código Infarto/);
+      assert.doesNotMatch(html, /Reconocimiento precoz|ECG 12D/);
+      assert.match(render(c, [actions[0]]), />25%</);
     } else {
       assert.doesNotMatch(html, /Código Infarto|ECG 12D|Segundo antiagregante|Ácido Acetilsalicílico/i);
       assert.match(render(c, ['urgent_reperfusion', 'aspirin_loading']), />0%/);
@@ -53,4 +55,12 @@ test('Sin acciones evaluables no hay puntaje ni criterios de otro caso', () => {
   const html = render({ ...CLINICAL_CASES[0], expectedActions: [] }, []);
   assert.match(html, /Evaluación no disponible/);
   assert.doesNotMatch(html, /Puntaje Clínico|NaN|Código Infarto/);
+});
+
+test('Ningún caso recibe puntos sin acciones registradas', () => {
+  for (const c of CLINICAL_CASES) {
+    const html = render(c, []);
+    assert.doesNotMatch(html, />[1-9]\d*%</, c.code);
+    assert.match(html, />0%<|Evaluación no disponible/, c.code);
+  }
 });
