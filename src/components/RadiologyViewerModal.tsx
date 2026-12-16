@@ -17,6 +17,7 @@ export const RadiologyViewerModal: React.FC<RadiologyViewerModalProps> = ({
   const [invert, setInvert] = useState(false);
   const [showAnnotations, setShowAnnotations] = useState(true);
 
+  const guard = clinicalCase.id === 'caso_resp_001';
   const rad = clinicalCase.complementaryStudies.radiologyImage || {
     type: 'xray',
     title: 'Radiografía de Tórax Portátil AP',
@@ -328,18 +329,18 @@ export const RadiologyViewerModal: React.FC<RadiologyViewerModalProps> = ({
                   <FileText className="w-4 h-4" /> Informe Radiológico Oficial
                 </div>
                 <p className="text-xs text-slate-300 leading-relaxed bg-slate-950 p-3 rounded-xl border border-slate-800">
-                  {rad.report}
+                  {guard ? clinicalCase.complementaryStudies.chestXray.replace(/\*/g, '') : rad.report}
                 </p>
               </div>
 
-              {/* Key Clinical Diagnostic Highlight */}
+              {!guard && (
               <div className="p-3 bg-emerald-950/30 border border-emerald-800/60 rounded-xl text-emerald-200 text-xs flex items-start gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
                 <div>
                   <div className="font-semibold text-emerald-300 font-mono text-[11px]">INTERPRETACIÓN CLÍNICA:</div>
                   <div className="mt-0.5 leading-relaxed text-slate-300">{rad.findingsHighlight}</div>
                 </div>
-              </div>
+              </div>)}
             </div>
 
             {/* Close Button at footer */}

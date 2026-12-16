@@ -79,6 +79,7 @@ export interface AvailableOrder {
 }
 
 export interface NursingLogEntry {
+  orderId?: string;
   afterMessages?: number; // Position relative to the interview, independent of simulated time.
   id: string;
   timestamp: string;

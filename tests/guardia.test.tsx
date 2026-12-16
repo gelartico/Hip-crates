@@ -1,0 +1,48 @@
+import React from 'react';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { renderToStaticMarkup as render } from 'react-dom/server';
+import { CLINICAL_CASES } from '../src/data/cases';
+import { Reception, Review, respiratoryId } from '../src/components/Guardia';
+import { HospitalOrderTerminal } from '../src/components/HospitalOrderTerminal';
+import { RadiologyViewerModal } from '../src/components/RadiologyViewerModal';
+import { evaluateCase } from '../src/components/ClinicalDebrief';
+import { resolveHospitalOrder } from '../src/utils/orderSystem';
+
+const patient = CLINICAL_CASES.find(c => c.id === respiratoryId)!;
+const noop = () => {};
+
+test('El diagnóstico queda fuera de la recepción, los catálogos y la radiografía', () => {
+  const reception = render(<Reception patient={patient} start={noop} modules={noop}/>);
+  assert.ok(reception.includes(patient.chiefComplaint));
+  const xray = render(<RadiologyViewerModal clinicalCase={patient} onClose={noop}/>);
+  const catalogs = (['estudios', 'tratamiento'] as const).map(tab =>
+    render(<HospitalOrderTerminal clinicalCase={patient} activeTab={tab} logs={[]}
+      onOrderProcessed={noop} onOpenEcg={noop} onOpenRadiology={noop}/>)).join('');
+  assert.doesNotMatch(reception + catalogs + xray, /neumon[ií]|neumococ|pneumon|\bNAC\b/i);
+  assert.doesNotMatch(catalogs, /Leucocitosis 16,800/);
+});
+
+test('El puntaje solo depende de las acciones obligatorias ya registradas', () => {
+  const actions: string[] = [];
+  for (const [order, expected] of [
+    ['Hemograma', 0], ['Oxigenoterapia', 33], ['Oxigenoterapia', 33],
+    ['Paracetamol', 67], ['Ceftriaxona', 100],
+  ] as const) {
+    const {actionId} = resolveHospitalOrder(order, patient);
+    if (actionId) actions.push(actionId);
+    assert.equal(evaluateCase(patient, actions).scorePercent, expected);
+  }
+});
+
+test('La revisión separa los intentos y marca las explicaciones ausentes', () => {
+  const copy = {...patient, expectedActions: patient.expectedActions.map(a => ({...a, rationale: ''}))};
+  const html = render(<Review patient={copy} actions={[]} messages={[]}
+    logs={[{id:'0',timestamp:'08:00',department:'Enfermería',orderText:'Ingreso',
+      responseText:'',cost:0,waitTimeMin:0,tipo:'tratamiento'}]}
+    previous={{actions:['oxygen_therapy'],orders:['Oxigenoterapia']}} retry={noop}/>);
+  assert.ok(html.includes(patient.targetDiagnosis));
+  assert.match(html, /<strong>0%<\/strong>/);
+  assert.match(html, /Intento anterior: 33%/);
+  assert.match(html, /Explicación clínica pendiente de validación/);
+});

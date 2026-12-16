@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 
 interface HospitalOrderTerminalProps {
+  guide?: React.ReactNode;
   clinicalCase: ClinicalCase;
   activeTab: TabType;
   logs: NursingLogEntry[];
@@ -28,7 +29,7 @@ interface HospitalOrderTerminalProps {
 type TabType = 'estudios' | 'tratamiento' | 'enfermeria';
 
 export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
-  clinicalCase,
+  clinicalCase, guide,
   activeTab,
   logs,
   onOrderProcessed,
@@ -38,6 +39,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
 
 
   // Search input state
+  const guard = clinicalCase.id === 'caso_resp_001';
   const [inputText, setInputText] = useState('');
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [showSuggestions, setShowSuggestions] = useState(false);
@@ -159,6 +161,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
 
   // Check if study is already requested in logs
   const isStudyRequested = (study: AvailableOrder) => {
+    if (guard) return logs.some(log => log.orderId === study.id);
     return logs.some((log) =>
       study.keywords.some((kw) => log.orderText.toLowerCase().includes(kw.toLowerCase()))
     );
@@ -166,14 +169,15 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
 
   // Find result for study in nursing logs
   const getStudyLog = (study: AvailableOrder) => {
+    if (guard) return logs.find(log => log.orderId === study.id);
     return logs.find((log) =>
       study.keywords.some((kw) => log.orderText.toLowerCase().includes(kw.toLowerCase()))
     );
   };
 
   useEffect(() => {
-    if (activeTab === 'enfermeria') {
-      logEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (activeTab === 'enfermeria' && logEndRef.current?.getClientRects().length) {
+      logEndRef.current?.scrollIntoView({ behavior: 'auto' });
     }
   }, [logs, activeTab]);
 
@@ -272,7 +276,9 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
                         <div className="flex items-center gap-2 shrink-0">
                           {requested ? (
                             <span className="flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-emerald-950/80 border border-emerald-700/60 text-emerald-300">
-                              <Check className="w-3 h-3" /> Entregado
+                              {guard ? <span className="study-state" role="status">
+                                <span>Solicitado</span>{studyLog && <strong>Listo</strong>}
+                              </span> : 'Entregado'}
                             </span>
                           ) : (
                             <button
@@ -300,7 +306,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
                           <div className="text-slate-300 leading-relaxed pt-2">
                             {studyLog ? (
                               studyLog.responseText.replace(/\*/g, '')
-                            ) : study.reporte ? (
+                            ) : !guard && study.reporte ? (
                               study.reporte.replace(/\*/g, '')
                             ) : (
                               <span className="text-slate-500 italic">
@@ -310,7 +316,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
                           </div>
 
                           {/* Structured Laboratory Values Table */}
-                          {(studyLog?.valores || study.valores) && (
+                          {(studyLog?.valores || (!guard && study.valores)) && (
                             <div className="p-2 bg-slate-950/90 border border-slate-800 rounded-lg space-y-1 font-mono text-xs">
                               {Object.entries(studyLog?.valores || study.valores || {}).map(([k, v]) => (
                                 <div
@@ -325,7 +331,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
                           )}
 
                           {/* Direct action viewer button */}
-                          {isImage && (
+                          {isImage && (!guard || requested) && (
                             <div className="pt-2 flex justify-end">
                               <button
                                 type="button"
@@ -389,7 +395,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
               <div className="text-[11px] font-mono font-semibold text-slate-400 uppercase tracking-wider flex items-center justify-between">
                 <span>Indicaciones Terapéuticas y Farmacología</span>
                 <span className="text-slate-500 font-normal">
-                  {treatmentOrders.length} en guía
+                  {treatmentOrders.length} {guard ? 'disponibles' : 'en guía'}
                 </span>
               </div>
 
@@ -400,7 +406,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
                 </div>
               ) : (
                 treatmentOrders.map((t) => {
-                  const isAdministered = logs.some((l) =>
+                  const isAdministered = guard ? isStudyRequested(t) : logs.some((l) =>
                     t.keywords.some((kw) => l.orderText.toLowerCase().includes(kw.toLowerCase()))
                   );
 
@@ -562,6 +568,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
         )}
       </div>
 
+      {guide}
       {/* INPUT FORM WITH AUTOCOMPLETE (BOTTOM OF ACTION PANEL) */}
       <form onSubmit={handleSubmit} className="p-2.5 sm:p-3 bg-slate-950 border-t border-slate-800 relative">
         {showSuggestions && suggestions.length > 0 && (

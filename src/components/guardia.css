@@ -1,0 +1,83 @@
+.shift-page {overflow:auto;height:100%;padding:clamp(18px,5vw,64px) 5vw;display:flex}
+.shift-sheet {width:min(100%,830px);margin:auto;line-height:1.55;overflow-wrap:anywhere}
+.reception {max-width:740px}
+.shift-heading {margin:36px 0 24px}
+.shift-heading h1,.shift-sheet h2,.delivery h2 {font:normal clamp(38px,5vw,56px)/1.1 Georgia,serif;letter-spacing:-.04em}
+.shift-sheet h2,.delivery h2 {font-size:28px;margin-bottom:14px}
+.shift-page small,.shift-tools small {letter-spacing:.11em;text-transform:uppercase;font-size:12px;font-weight:650;color:var(--petrol)}
+.shift-heading small {display:block;margin-bottom:12px}
+.shift-heading p {font-size:18px;margin-top:14px}
+.shift-sheet section,.decisions {border-top:1px solid var(--rule);padding:24px 0}
+.reception section p {font:normal clamp(22px,3.1vw,31px)/1.35 Georgia,serif;margin:10px 0 0}
+.admission,.outcome {background:var(--monitor);color:var(--paper);display:flex;gap:20px;align-items:center;padding:22px 26px}
+.admission svg,.outcome small {color:#8cddc3}
+.admission p {color:#d0e3db}
+.shift-actions,.outcome,.shift-tools,.play-tip {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.shift-actions {border-top:1px solid var(--rule);padding-top:20px}
+.shift-actions button,.outcome button,.play-tip button,.shift-tools button {min-height:44px;font-weight:600;color:var(--petrol);display:inline-flex;gap:9px;align-items:center;justify-content:center}
+.shift-actions .evaluate {margin:0;color:white;font-size:16px}
+.delivery {margin:auto;width:min(430px,92vw);background:var(--paper);color:var(--ink);padding:26px}
+.delivery::backdrop {background:#102923ac}
+.delivery p {margin-bottom:22px}
+.delivery .shift-actions button {font-size:14px;padding-inline:8px}
+.outcome strong {display:block;font-size:36px}
+.outcome button {background:var(--paper);border-radius:6px;padding-inline:16px}
+.decisions summary {color:var(--petrol);cursor:pointer;font-weight:600}
+.decisions p,.review li {margin-top:10px}
+.review ul {padding:0 0 15px 20px;list-style:disc}
+.review section p,.decisions p {color:var(--muted)}
+.decision {display:flex;gap:14px;margin-top:15px}
+.decision svg {flex:none;color:var(--petrol)}
+.decision small {display:block}
+.order-view:not([hidden]) {display:flex;flex:1;min-height:0}
+.shift-tools {border-bottom:1px solid var(--rule);flex:none}
+.shift-tools button {font-size:14px;text-decoration:underline;text-underline-offset:4px}
+.play-tip {background:var(--wash);padding:5px 12px;flex:none;font-size:14px;color:var(--petrol);border-left:3px solid var(--petrol);margin:6px 0}
+.play-tip span {flex:1;font-weight:600}
+.play-tip span small {display:inline;margin-right:12px}
+.play-tip button:last-child {background:var(--petrol);color:white;border-radius:5px;padding-inline:12px}
+.station-frame .play-tip + form input {border-color:var(--petrol)}
+.study-state {display:inline-flex;align-items:center;gap:4px;color:white}
+.study-state span::after {content:' →'}
+.station[data-guard] button:disabled {cursor:default}
+@media(max-width:950px){
+  .shift-page {padding-block:max(20px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-bottom))}
+  .shift-heading {margin:24px 0}
+  .shift-sheet section {padding-block:18px}
+  .admission,.outcome {padding:16px;gap:12px;font-size:14px}
+  .outcome button {max-width:140px}
+  .outcome button svg {flex:none}
+  .play-tip {font-size:12px;gap:9px;margin:2px 0 5px;padding:1px 6px}
+  .play-tip span small {display:none}
+  .play-tip button:last-child {padding-inline:8px}
+  .station[data-guard] .patient-line button {font-size:12px;padding-inline:7px}
+  .station[data-guard] .shift-tools {height:36px}
+  .station[data-guard] .shift-tools button {font-size:13px}
+  .station[data-guard] .suggestions {max-height:65px}
+  .station[data-guard] .order-panel .study-state {display:grid;gap:0}
+  .station[data-guard] .order-panel .study-state span::after {content:''}
+}
+@media(max-height:520px){
+  .station[data-guard]:has(input:focus) .shift-tools {display:none}
+}
+@media(prefers-reduced-motion:no-preference){
+  .station[data-guard] {animation:admit .24s ease-out}
+  .station[data-guard] .new-action {animation:mark-action 1.5s ease-out}
+  .station[data-guard] .reading strong[data-changed] {animation:update-reading .55s ease-out}
+  .study-state {display:grid;overflow:hidden;text-align:center}
+  .study-state span,.study-state strong {grid-area:1/1}
+  .study-state span::after {content:''}
+  .study-state span {animation:sent .65s ease-in forwards}
+  .study-state strong {animation:ready .65s ease-out}
+}
+@keyframes admit {from{opacity:.3;transform:translateY(8px)}}
+@keyframes mark-action {from{background:#a3dbca}to{background:transparent}}
+@keyframes update-reading {from{color:white;transform:scale(1.12)}}
+@keyframes sent {to{transform:translateY(-100%);opacity:0}}
+@keyframes ready {from{transform:translateY(100%);opacity:0}}
+@media(prefers-reduced-motion:reduce){
+  .station-frame *, .station-frame *::before,.station-frame *::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
+.station-frame .play-tip .guide-next:hover:not(:disabled):not(.evaluate):not([type=submit]) {background:var(--monitor)}
+.station-frame .outcome button:hover:not(:disabled):not(.evaluate):not([type=submit]) {background:var(--wash)}
+.station-frame .delivery .shift-actions button {padding-inline:10px}

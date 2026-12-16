@@ -4,6 +4,8 @@ import { Send, Mic, MicOff, Volume2, AlertCircle, Stethoscope } from 'lucide-rea
 import { medicalAudio } from '../utils/audioSynth';
 
 interface ChatTerminalProps {
+  guide?: React.ReactNode;
+  highlight?: string;
   messages: ChatMessage[];
   logs: NursingLogEntry[];
   visible: boolean;
@@ -13,7 +15,7 @@ interface ChatTerminalProps {
 }
 
 export const ChatTerminal: React.FC<ChatTerminalProps> = ({
-  messages, logs, visible,
+  messages, logs, visible, guide, highlight,
   clinicalCase,
   isSimulating,
   onSendMessage,
@@ -148,7 +150,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
           if ('orderText' in msg) {
             clock = msg.timestamp;
             const label = msg.tipo === 'rechazado' ? 'Rechazo' : msg.tipo === 'tratamiento' ? 'Conducta' : 'Estudio';
-            return <article key={msg.id} className="entry event">
+            return <article key={msg.id} className={msg.id === highlight ? "entry event new-action" : "entry event"}>
               <time>{clock}</time><b>{label}</b>
               <details>
                 <summary>{msg.orderText} · {msg.department}</summary>
@@ -158,7 +160,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
             </article>;
           }
           if (msg.type === 'treatment') {
-            return <article key={msg.id} className="entry event">
+            return <article key={msg.id} className="entry event new-action">
               <time>{clock}</time><b>Conducta</b><p>{msg.text}</p>
               <button type="button" title="Escuchar audio" onClick={() => medicalAudio.speakText(msg.text, !isMale)}>
                 <Volume2 size={17}/>
@@ -269,6 +271,7 @@ export const ChatTerminal: React.FC<ChatTerminalProps> = ({
       </div>
 
       {/* 4. Modern Input Form */}
+      {guide}
       <form
         onSubmit={handleSubmit}
         className="p-2.5 sm:p-3 bg-slate-950 border-t border-slate-800 flex items-center gap-2"

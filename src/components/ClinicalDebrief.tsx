@@ -2,6 +2,19 @@ import React from 'react';
 import { ClinicalCase, ClinicalStage } from '../types/clinical';
 import { Award, BookOpen, AlertCircle, CheckCircle2, XCircle, Lightbulb } from 'lucide-react';
 
+export function evaluateCase(clinicalCase: ClinicalCase, administeredActions: string[]) {
+  const criteria = clinicalCase.id === 'caso_car_001'
+    ? cardioCriteria(administeredActions)
+    : (clinicalCase.expectedActions ?? [])
+        .filter(action => action.isCorrect && action.isMandatory)
+        .map(action => ({ label: action.name, passed: administeredActions.includes(action.id) }));
+
+  const passedCount = criteria.filter((c) => c.passed).length;
+  const scorePercent = criteria.length ? Math.round((passedCount / criteria.length) * 100) : null;
+
+  return { criteria, passedCount, scorePercent };
+}
+
 interface ClinicalDebriefProps {
   clinicalCase: ClinicalCase;
   administeredActions: string[];
@@ -13,14 +26,7 @@ export const ClinicalDebrief: React.FC<ClinicalDebriefProps> = ({
   administeredActions,
   stage: _stage,
 }) => {
-  const criteria = clinicalCase.id === 'caso_car_001'
-    ? cardioCriteria(administeredActions)
-    : (clinicalCase.expectedActions ?? [])
-        .filter(action => action.isCorrect && action.isMandatory)
-        .map(action => ({ label: action.name, passed: administeredActions.includes(action.id) }));
-
-  const passedCount = criteria.filter((c) => c.passed).length;
-  const scorePercent = criteria.length ? Math.round((passedCount / criteria.length) * 100) : null;
+  const {criteria, scorePercent} = evaluateCase(clinicalCase, administeredActions);
 
   return (
     <div className="space-y-4">

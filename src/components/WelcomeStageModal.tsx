@@ -18,7 +18,7 @@ export const WelcomeStageModal: React.FC<WelcomeStageModalProps> = ({
     {
       num: 1,
       title: 'Respiratorio',
-      desc: 'Fiebre, tos herrumbrosa y dolor pleurítico derecho. Sospecha de Neumonía (NAC).',
+      desc: 'Fiebre, tos herrumbrosa y dolor pleurítico derecho.',
       patientInfo: '34 años · Femenino',
     },
     {

@@ -1,7 +1,9 @@
+import './components/guardia.css';
 import React, { useRef, useState } from 'react';
 import { CLINICAL_CASES } from './data/cases';
 import { VitalSigns, ClinicalStage, ChatMessage, NursingLogEntry, ClinicalCase } from './types/clinical';
 import { Header } from './components/Navigation/Header';
+import { ConfirmDelivery, Reception, Review, respiratoryId, type Attempt } from './components/Guardia';
 import { Station } from './components/Station';
 import { EcgViewer } from './components/EcgViewer';
 import { RadiologyViewerModal } from './components/RadiologyViewerModal';
@@ -37,7 +39,22 @@ export default function App() {
   const [stage, setStage] = useState<ClinicalStage>('initial');
   const [administeredActions, setAdministeredActions] = useState<string[]>([]);
   const [isSimulating, setIsSimulating] = useState<boolean>(false);
-  const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState<boolean>(true);
+  const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState(false);
+  const [phase, setPhase] = useState<'receive' | 'attend' | 'review'>('receive');
+  const [confirmDelivery, setConfirmDelivery] = useState(false);
+  const [previous, setPrevious] = useState<Attempt>();
+  const guard = activeCase.id === respiratoryId;
+  const attending = !guard || phase === 'attend';
+
+  function changeCase(id: string) {
+    setCurrentCaseId(id);
+    setPhase(id === respiratoryId ? 'receive' : 'attend');
+    setPrevious(undefined);
+  }
+
+  function canLeave() {
+    return !guard || !attending || window.confirm('¿Salir sin entregar? Se perderá el progreso de esta guardia.');
+  }
 
 
   // Efficiency budget & Hospital timer
@@ -146,7 +163,7 @@ export default function App() {
     }
 
     const selectedCase = casesList.find((c) => c.id === targetCaseId) || casesList[0];
-    setCurrentCaseId(selectedCase.id);
+    changeCase(selectedCase.id);
     setVitals({ ...selectedCase.initialVitals });
     setStage('initial');
     setAdministeredActions([]);
@@ -158,7 +175,7 @@ export default function App() {
     setNursingLogs(getInitialNursingLogs());
     setIsWelcomeModalOpen(false);
 
-    medicalAudio.speakText(getInitialMessage(selectedCase).text, selectedCase.gender === 'femenino');
+    if (selectedCase.id !== respiratoryId) medicalAudio.speakText(getInitialMessage(selectedCase).text, selectedCase.gender === 'femenino');
   };
 
   // Reset case
@@ -177,7 +194,7 @@ export default function App() {
   // Switch case
   const handleSelectCase = (caseId: string) => {
     const newCase = casesList.find((c) => c.id === caseId) || casesList[0];
-    setCurrentCaseId(caseId);
+    changeCase(caseId);
     setVitals({ ...newCase.initialVitals });
     setStage('initial');
     setAdministeredActions([]);
@@ -192,7 +209,7 @@ export default function App() {
   // Load new case from CaseCreatorModal
   const handleLoadCaseToSimulator = (newCase: ClinicalCase) => {
     setCasesList((prev) => [newCase, ...prev.filter((c) => c.id !== newCase.id)]);
-    setCurrentCaseId(newCase.id);
+    changeCase(newCase.id);
     setVitals({ ...newCase.initialVitals });
     setStage('initial');
     setAdministeredActions([]);
@@ -209,6 +226,7 @@ export default function App() {
   // ========================================================
   const handleSendPatientMessage = async (text: string) => {
     if (!text.trim() || isSimulating) return;
+    if (/^(?:m[oó]dulo )?(?:[1-5](?:️⃣)?|respiratorio|cardio|neuro|digestivo|hip[oó]crates elige|aleatorio|sorpresa)$/i.test(text.trim()) && !canLeave()) return;
 
     const requestSession = session.current;
     const studentMessage: ChatMessage = {
@@ -266,7 +284,7 @@ export default function App() {
         const nextCase = casesList.find((c) => c.id === result.selectedCaseId);
         if (nextCase) {
           speaker = nextCase;
-          setCurrentCaseId(nextCase.id);
+          changeCase(nextCase.id);
           setVitals({ ...nextCase.initialVitals });
           setStage('initial');
           setAdministeredActions([]);
@@ -292,6 +310,10 @@ export default function App() {
         setAdministeredActions((prev) => [...prev, result.actionDetected]);
       }
 
+      // Keep the diagnosis out of generated patient speech as well as the visible interview.
+      if (guard && !result.selectedCaseId && /neumon[ií]|neumococ|pneumon|\bNAC\b/i.test(result.reply)) {
+        result.reply = activeCase.chiefComplaint;
+      }
       const robodocMessage: ChatMessage = {
         id: `msg-${Date.now()}-robodoc`,
         sender: 'robodoc',
@@ -303,7 +325,7 @@ export default function App() {
       setPatientMessages((prev) => result.selectedCaseId ? [robodocMessage] : [...prev, robodocMessage]);
 
       // Voice synthesis
-      medicalAudio.speakText(result.reply, speaker.gender === 'femenino');
+      if (result.selectedCaseId !== respiratoryId) medicalAudio.speakText(result.reply, speaker.gender === 'femenino');
     } catch (err) {
       console.error('Error handling student query:', err);
     } finally {
@@ -335,7 +357,10 @@ export default function App() {
       department: resolution.department,
       afterMessages: patientMessages.length,
       orderText,
-      responseText: resolution.responseText,
+      orderId: resolution.matchedOrder?.id,
+      responseText: guard && resolution.actionId === 'antibiotic_therapy'
+        ? resolution.responseText.replace(' cubriendo Streptococcus pneumoniae y atípicos', '')
+        : resolution.responseText,
       cost: resolution.cost,
       waitTimeMin: resolution.waitTimeMin,
       tipo: resolution.tipo,
@@ -460,11 +485,28 @@ export default function App() {
   return (
     <div className="h-[100dvh] bg-slate-950 text-slate-100 font-sans">
       <div className="station-frame">
+      {guard && phase === 'receive' && <Reception patient={activeCase} modules={() => setIsWelcomeModalOpen(true)}
+        start={() => {
+          handleResetCase();
+          setPhase('attend');
+          medicalAudio.speakText(getInitialMessage(activeCase).text, activeCase.gender === 'femenino');
+        }} />}
+      {guard && phase === 'review' && <Review patient={activeCase} actions={administeredActions}
+        logs={nursingLogs} messages={patientMessages} previous={previous} retry={() => {
+          setPrevious({actions: administeredActions, orders: nursingLogs.slice(1).map(l => l.orderText)});
+          handleResetCase();
+          setPhase('receive');
+        }}/>}
+      {attending && <>
       <Header
         currentCase={activeCase}
         cases={casesList}
-        onSelectCase={handleSelectCase}
-        onResetCase={handleResetCase}
+        onSelectCase={id => { if (canLeave()) handleSelectCase(id); }}
+        onResetCase={() => {
+          if (!canLeave()) return;
+          handleResetCase();
+          if (guard) setPhase('receive');
+        }}
         onOpenCaseCreator={() => setIsCaseCreatorModalOpen(true)}
         onGoToWelcome={() => setIsWelcomeModalOpen(true)}
         efficiencyPoints={efficiencyPoints}
@@ -474,7 +516,12 @@ export default function App() {
       <Station key={activeCase.id + session.current} patient={activeCase} vitals={vitals} stage={stage}
         messages={patientMessages} logs={nursingLogs} busy={isSimulating} send={handleSendPatientMessage}
         order={handleOrderProcessed} ecg={() => setIsEcgModalOpen(true)}
-        radiology={() => setIsRadiologyModalOpen(true)} evaluate={() => setIsDebriefModalOpen(true)}/>
+        radiology={() => setIsRadiologyModalOpen(true)} evaluate={() => guard ? setConfirmDelivery(true) : setIsDebriefModalOpen(true)}/>
+      {confirmDelivery && <ConfirmDelivery cancel={() => setConfirmDelivery(false)} submit={() => {
+        setConfirmDelivery(false);
+        setPhase('review');
+      }}/>}
+      </>}
       </div>
 
       {/* Modal Visor Radiológico [Pedir Rx / Placa] */}
@@ -524,13 +571,13 @@ export default function App() {
       <CaseCreatorModal
         isOpen={isCaseCreatorModalOpen}
         onClose={() => setIsCaseCreatorModalOpen(false)}
-        onLoadCaseToSimulator={handleLoadCaseToSimulator}
+        onLoadCaseToSimulator={c => { if (canLeave()) handleLoadCaseToSimulator(c); }}
       />
 
       {/* Modal Etapa 0: Pantalla de Bienvenida y Selección de Módulo */}
       <WelcomeStageModal
         isOpen={isWelcomeModalOpen}
-        onSelectModule={handleSelectModule}
+        onSelectModule={choice => { if (canLeave()) handleSelectModule(choice); }}
         onClose={() => setIsWelcomeModalOpen(false)}
       />
 
