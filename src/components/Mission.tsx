@@ -6,12 +6,12 @@ import { resolveHospitalOrder, type OrderResolution } from '../utils/orderSystem
 import { metrics, RecordLog, type Decision } from './Guardia';
 import { useKeyboard } from './useKeyboard';
 
-const tabs = [
+export const tabs = [
   ['Hablar', MessagesSquare, 'Toca una pregunta o escribe la tuya.'],
   ['Explorar', Stethoscope, 'Elige qué parte del examen revisar.'],
   ['Ordenar', FlaskConical, 'Pide un estudio o indica una conducta.'],
 ] as const;
-const questions = ['¿Desde cuándo tiene la fiebre?', '¿Cómo es la tos?', '¿Se le corre el dolor?'];
+export const questions = ['¿Desde cuándo tiene la fiebre?', '¿Cómo es la tos?', '¿Se le corre el dolor?'];
 const exams = {
   general:'Aspecto general', cardiac:'Corazón', pulmonary:'Pulmones', skin:'Piel',
   abdomen:'Abdomen', extremities:'Extremidades', neckVessels:'Cuello', neurological:'Neurológico',
@@ -30,7 +30,7 @@ type Props = {
   order:(resolution:OrderResolution, title:string) => void; radiology:() => void; submit:(decision:Decision) => void;
 };
 
-function Monitor({vitals, initial, intubated}: {intubated?:boolean; vitals: VitalSigns; initial: VitalSigns}) {
+export function Monitor({vitals, initial, intubated}: {intubated?:boolean; vitals: VitalSigns; initial: VitalSigns}) {
   return <div className="telemetry" aria-label="Monitor" aria-live="polite">
     {(['oxygenSat','respRate','heartRate','temperature','painScore'] as const).map((key,i) =>
       <div key={key+vitals[key]} className={vitals[key] !== initial[key] ? 'changed' : ''}>
