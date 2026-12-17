@@ -4,6 +4,7 @@ import { CLINICAL_CASES } from './data/cases';
 import { VitalSigns, ClinicalStage, ChatMessage, NursingLogEntry, ClinicalCase } from './types/clinical';
 import { Header } from './components/Navigation/Header';
 import { changes, type Decision, Reception, Review, respiratoryId, type Attempt } from './components/Guardia';
+import { topic04, interviewAnswer } from './data/drafts/topic04';
 import { Mission } from './components/Mission';
 import { Station } from './components/Station';
 import { EcgViewer } from './components/EcgViewer';
@@ -31,11 +32,18 @@ Por favor, selecciona el módulo o especialidad que deseas practicar hoy:
 
 *Escribe el número o el nombre del módulo para comenzar el caso.*`;
 
+// The clinical review bank is absent from normal release builds.
+const review = (import.meta.env.DEV || import.meta.env.MODE === 'revision')
+  ? topic04(CLINICAL_CASES.find(c => c.id === respiratoryId)!).find((_, i) =>
+      new URLSearchParams(location.search).get('revision') === '04-' + (i+1))
+  : undefined;
+const scene = review?.scene;
+
 export default function App() {
   const session = useRef(0);
   const [casesList, setCasesList] = useState<ClinicalCase[]>(CLINICAL_CASES);
   const [currentCaseId, setCurrentCaseId] = useState<string>('caso_resp_001');
-  const activeCase = casesList.find((c) => c.id === currentCaseId) || casesList[0];
+  const activeCase = review?.patient || casesList.find((c) => c.id === currentCaseId) || casesList[0];
 
   const [vitals, setVitals] = useState<VitalSigns>(activeCase.initialVitals);
   const [stage, setStage] = useState<ClinicalStage>('initial');
@@ -45,7 +53,7 @@ export default function App() {
   const [phase, setPhase] = useState<'receive' | 'attend' | 'review'>('receive');
   const [decision, setDecision] = useState<Decision>();
   const [previous, setPrevious] = useState<Attempt>();
-  const guard = activeCase.id === respiratoryId;
+  const guard = !!review || activeCase.id === respiratoryId;
   const attending = !guard || phase === 'attend';
   React.useLayoutEffect(() => {
     window.scrollTo(0, 0);
@@ -74,6 +82,7 @@ export default function App() {
 
   // Initial patient greeting per case
   const getInitialMessage = (c: typeof activeCase): ChatMessage => {
+    if (scene) return {id:'arrival',sender:'system',text:c.chiefComplaint,timestamp:'08:00'};
     if (c.id === 'caso_resp_001') {
       return {
         id: `init-${Date.now()}`,
@@ -145,8 +154,8 @@ export default function App() {
       id: 'log-init-1',
       timestamp: '08:00',
       department: 'Enfermería de Urgencias',
-      orderText: 'Ingreso en Box 1 de Urgencias',
-      responseText: 'Paciente monitorizado. Vía venosa periférica permeable. Monitor activo.',
+      orderText: scene?.setting || 'Ingreso en Box 1 de Urgencias',
+      responseText: scene ? activeCase.chiefComplaint : 'Paciente monitorizado. Vía venosa periférica permeable. Monitor activo.',
       cost: 0,
       waitTimeMin: 0,
       tipo: 'tratamiento',
@@ -231,6 +240,13 @@ export default function App() {
   // ========================================================
   const handleSendPatientMessage = async (text: string) => {
     if (!text.trim() || isSimulating) return;
+    if (scene) {
+      setPatientMessages(prev => [...prev,
+        {id:crypto.randomUUID(), sender:'student', text, timestamp:'08:00'},
+        {id:crypto.randomUUID(), sender:'system', text:interviewAnswer(scene,text), timestamp:'08:00'},
+      ]);
+      return;
+    }
     if (/^(?:m[oó]dulo )?(?:[1-5](?:️⃣)?|respiratorio|cardio|neuro|digestivo|hip[oó]crates elige|aleatorio|sorpresa)$/i.test(text.trim()) && !canLeave()) return;
 
     const requestSession = session.current;
@@ -497,18 +513,18 @@ export default function App() {
   return (
     <div className="simulator bg-slate-950 text-slate-100 font-sans">
       <div className={guard ? "station-frame game" : "station-frame"}>
-      {guard && phase === 'receive' && <Reception modules={() => setIsWelcomeModalOpen(true)}
+      {guard && phase === 'receive' && <Reception setting={scene?.setting} modules={() => setIsWelcomeModalOpen(true)}
         start={() => {
           handleResetCase();
           setPhase('attend');
         }} />}
-      {guard && phase === 'review' && decision && <Review vitals={vitals} decision={decision} patient={activeCase} actions={administeredActions}
+      {guard && phase === 'review' && decision && <Review scene={scene} vitals={vitals} decision={decision} patient={activeCase} actions={administeredActions}
         logs={nursingLogs} messages={patientMessages} previous={previous} retry={() => {
           setPrevious({decision, actions: administeredActions, orders: nursingLogs.slice(1).map(l => l.orderText)});
           handleResetCase();
           setPhase('attend');
         }}/>}
-      {guard && attending && <Mission patient={activeCase} vitals={vitals}
+      {guard && attending && <Mission scene={scene} patient={activeCase} vitals={vitals}
         messages={patientMessages} logs={nursingLogs} busy={isSimulating} send={handleSendPatientMessage}
         efficiency={efficiencyPoints} radiology={() => setIsRadiologyModalOpen(true)}
         order={handleOrderProcessed} submit={answer => { setDecision(answer); setPhase('review'); }}

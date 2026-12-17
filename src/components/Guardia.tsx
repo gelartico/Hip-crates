@@ -1,3 +1,4 @@
+import type { Scenario } from '../data/drafts/topic04';
 import { ArrowRight, Check, Minus, RotateCcw } from 'lucide-react';
 import type { ChatMessage, ClinicalCase, NursingLogEntry, VitalSigns } from '../types/clinical';
 import { evaluateCase } from './ClinicalDebrief';
@@ -17,7 +18,7 @@ export function changes(before: VitalSigns, updates?: Partial<VitalSigns>) {
     .map(k => metrics[k]+' '+before[k]+' → '+updates![k]).join(' · ');
 }
 
-export function Reception({start, modules}: {start: () => void; modules: () => void}) {
+export function Reception({start, modules, setting}: {setting?:string; start: () => void; modules: () => void}) {
   return <main className="cover">
     <section>
       <img width="96" height="112" src="/hipocrates.svg" alt=""/>
@@ -26,17 +27,17 @@ export function Reception({start, modules}: {start: () => void; modules: () => v
     </section>
     <img className="scene" alt="" src="/guardia.svg" width="460" height="268"/>
     <footer>
-      <small>Guardia 01 · Urgencias</small>
+      <small>{setting ? 'Borrador · '+setting : 'Guardia 01 · Urgencias'}</small>
       <button className="primary" onClick={start}>Jugar guardia <ArrowRight/></button>
-      <details><summary>Más opciones</summary><button onClick={modules}>Otros módulos</button></details>
+      {!setting && <details><summary>Más opciones</summary><button onClick={modules}>Otros módulos</button></details>}
     </footer>
   </main>;
 }
 
-export function RecordLog({messages, logs}: {messages: ChatMessage[]; logs: NursingLogEntry[]}) {
+export function RecordLog({messages, logs, speaker}: {speaker?:string; messages: ChatMessage[]; logs: NursingLogEntry[]}) {
   return <ol className="logbook">
     {messages.map((m,i) => <li key={m.id}>
-      <small>{m.sender === 'student' ? 'Tú' : m.isPhysicalExam ? 'Exploración de ingreso' : m.type === 'treatment' ? 'Conducta' : 'Paciente'}</small>
+      <small>{m.sender === 'student' ? 'Tú' : m.isPhysicalExam ? 'Exploración de ingreso' : m.type === 'treatment' ? 'Conducta' : speaker || 'Paciente'}</small>
       <p>{m.text.replaceAll('*','')}</p>
       {m.changes && <b>{m.changes}</b>}
       {logs.slice(1).filter(l => l.afterMessages === i+1).map(l =>
@@ -49,8 +50,8 @@ export function RecordLog({messages, logs}: {messages: ChatMessage[]; logs: Nurs
 
 const pending = 'Explicación clínica pendiente de validación.';
 
-export function Review({patient, actions, messages, logs, previous, retry, decision, vitals}: {
-  patient: ClinicalCase; actions: string[]; messages: ChatMessage[]; logs: NursingLogEntry[];
+export function Review({scene,patient, actions, messages, logs, previous, retry, decision, vitals}: {
+  scene?: Scenario; patient: ClinicalCase; actions: string[]; messages: ChatMessage[]; logs: NursingLogEntry[];
   previous?: Attempt; retry: () => void; decision: Decision; vitals: VitalSigns;
 }) {
   const {scorePercent, passedCount, criteria} = evaluateCase(patient, actions);
@@ -59,10 +60,10 @@ export function Review({patient, actions, messages, logs, previous, retry, decis
   const rationale = (label: string) => patient.expectedActions.find(a => a.name === label)?.rationale?.trim() || pending;
   const delta = changes(patient.initialVitals, vitals);
   return <main className="report">
-    <small>Guardia 01 · Entrega</small>
+    <small>{scene?.setting || 'Guardia 01'} · Entrega</small>
     <h1>Desenlace</h1>
     <h2>{patient.targetDiagnosis}</h2>
-    <p className="status">{delta || 'Sin cambios registrados en los signos vitales.'}</p>
+    <p className="status">{scene?.outcome || delta || 'Sin cambios registrados en los signos vitales.'}</p>
     {patient.contraindicatedActions.filter(a => actions.includes(a.id)).map(a =>
       <section key={a.id}><h3>{a.name}</h3><p>{a.harmRationale || pending}</p></section>)}
     {[true,false].map(done => {
@@ -80,6 +81,7 @@ export function Review({patient, actions, messages, logs, previous, retry, decis
         <p><b>Esta vez</b> · {logs.slice(1).map(l => l.orderText).join(' → ') || 'Ninguna'}</p>
       </>}
     </section>
+    {scene && <small>Rúbrica provisional · Revisión clínica pendiente</small>}
     <div className="grade"><strong>{scorePercent}%</strong> {passedCount} de {criteria.length} criterios clínicos</div>
     {before && <p>Intento anterior: {before.scorePercent}%</p>}
     <details><summary>Rúbrica completa</summary>
@@ -92,7 +94,7 @@ export function Review({patient, actions, messages, logs, previous, retry, decis
       <ul>{notes?.keyPitfalls?.map(note => <li key={note}>{note}</li>)}</ul>
       <p>{notes?.guidelineReference}</p>
     </details>
-    <details><summary>Registro de la guardia</summary><RecordLog logs={logs} messages={messages}/></details>
+    <details><summary>Registro de la guardia</summary><RecordLog speaker={scene?.speaker} logs={logs} messages={messages}/></details>
     <button className="primary" onClick={retry}><RotateCcw size={18}/> Reintentar guardia</button>
   </main>;
 }
