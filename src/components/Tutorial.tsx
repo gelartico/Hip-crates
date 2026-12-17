@@ -1,3 +1,4 @@
+import { ConductControls } from './ConductControls';
 import { useLayoutEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronRight } from 'lucide-react';
 import type { ClinicalCase } from '../types/clinical';
@@ -10,18 +11,23 @@ const steps = [
   {hint:'Pregunta cuándo empezó la fiebre.', action:questions[0], label:'Paciente'},
   {hint:'Revisa un hallazgo del examen físico.', action:'Examinar la piel', label:'Exploración'},
   {hint:'Abre el informe del laboratorio.', action:'Resultado listo · Hemograma', label:'Hemograma'},
-  {hint:'Registra la conducta antes de entregar.', action:'Registrar conducta', label:'Conducta registrada'},
+  {hint:'Elige una medida y toca Registrar conducta.', action:'Registrar conducta', label:'Conducta registrada'},
 ];
 
 export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:(choice:TutorialChoice)=>void}) {
   const [index,setIndex] = useState(0);
+  const [choice,setChoice] = useState('');
+  const [registered,setRegistered] = useState<string[]>([]);
   const [results,setResults] = useState<string[]>([]);
   const [title,Icon] = tabs[index];
   const step = steps[index];
   const last = index === steps.length-1;
-  const result = results[index];
+  const result = last ? registered.at(-1) : results[index];
 
   useLayoutEffect(() => { window.scrollTo(0,0); },[index]);
+  useLayoutEffect(() => {
+    if (registered.length) document.querySelector('.practice .feedback')?.scrollIntoView({block:'center'});
+  }, [registered]);
 
   // Practice stays local. Moving between pages never calls this handler.
   function practice() {
@@ -29,7 +35,6 @@ export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:(choice:
       () => processStudentInteraction(questions[0],patient,patient.initialVitals,'initial',[]).reply,
       () => patient.physicalExam.skin.replaceAll('*',''),
       () => patient.complementaryStudies.hemogram.replaceAll('*',''),
-      () => 'Medida de práctica',
     ][index]();
     const next = [...results];
     next[index] = response;
@@ -53,7 +58,20 @@ export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:(choice:
         <small>Qué sospechas</small>
         <p>Causa por determinar</p>
         <small>Qué vas a hacer</small>
-        <p>Medida de práctica</p>
+        <ConductControls selected={choice} select={setChoice}
+          options={['Medida de práctica A','Medida de práctica B'].map(title => ({
+            id:title, title, registered:registered.includes(title),
+          }))}
+          register={() => {
+            if (!choice || registered.includes(choice)) return;
+            setRegistered([...registered,choice]);
+            setChoice('');
+          }}/>
+        <div aria-live="polite">
+          {result && <div className="feedback">Conducta registrada · {result}</div>}
+          <small>Conductas registradas</small>
+          {result ? <ul>{registered.map(title => <li key={title}>{title}</li>)}</ul> : 'Ninguna'}
+        </div>
       </> : <>
         <div className="arrival">
           <img src="/paciente.svg" alt="" width="50" height="55"/>
@@ -61,12 +79,13 @@ export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:(choice:
         </div>
         <Monitor vitals={patient.initialVitals} initial={patient.initialVitals}/>
       </>}
-      <button key={title} className="try-action" disabled={!!result} onClick={practice}>
+      {!last && <><button key={title} className="try-action" disabled={!!result} onClick={practice}>
         {step.action}{result ? <Check size={18}/> : <ChevronRight size={18}/>}
       </button>
       <div aria-live="polite">
         {result && <div className="feedback"><small>{step.label}</small>{result}</div>}
       </div>
+      </>}
       {last && <div className="handover">
         <small>Revisar y entregar</small>
         {result ? 'En la guardia, revisa el resumen y toca «Confirmar entrega».' :

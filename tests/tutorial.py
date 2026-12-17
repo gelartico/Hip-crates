@@ -40,7 +40,17 @@ def practice(p):
     button(p, 'Iniciar tutorial').click()
     for index, (_, result) in enumerate(STEPS):
         controls(p, index)
-        p.locator('.try-action').click()
+        if index == 3:
+            expect(p.locator('.practice')).to_contain_text('Repite esto por cada conducta que quieras aplicar')
+            for i, name in enumerate(['Medida de práctica A','Medida de práctica B']):
+                expect(button(p,'Registrar conducta')).to_be_disabled()
+                button(p,name).click()
+                expect(p.locator('.practice li')).to_have_count(i)
+                button(p,'Registrar conducta').click()
+                expect(p.locator('.practice li')).to_have_count(i+1)
+                expect(p.locator('.practice li').last).to_have_text(name)
+        else:
+            p.locator('.try-action').click()
         expect(p.locator('.feedback')).to_contain_text(result)
         controls(p, index)
         button(p, 'Terminar' if index == 3 else 'Siguiente').click()
@@ -102,6 +112,9 @@ def verify(p, url):
     click('Caso aleatorio')
     click('Atender')
     expect(p.locator('.feedback')).to_contain_text('Tu misión')
+    click('Decidir')
+    expect(p.locator('.submission li')).to_have_count(0)
+    click('Hablar')
     assert not requests, requests
     print('Optional tutorial, back, skip, finish, scroll, reload and both modes OK', p.viewport_size, flush=True)
 

@@ -168,7 +168,7 @@
 .decision-panel h2 {margin:0 0 16px}
 .decision-panel section {padding:16px 0;border-top:1px solid var(--rule)}
 .decision-panel p,.delivery-warning p {margin:10px 0;color:var(--muted)}
-.decision-panel .treatment {width:100%;min-height:52px;border:1px solid var(--rule);text-align:left;padding:10px 12px;justify-content:space-between;margin:9px 0}
+.game .treatment {width:100%;min-height:52px;border:1px solid var(--rule);text-align:left;padding:10px 12px;justify-content:space-between;margin:9px 0}
 .treatment span {font-size:12px;flex:none}
 .decision-panel .primary {margin-top:14px}
 .decision-panel .feedback {scroll-margin:12px}
@@ -181,5 +181,26 @@
 .report .grade strong {font-size:21px}
 @media(max-width:365px) {
   .controls nav button {font-size:12px}
-  .decision-panel .treatment {font-size:14px}
+  .game .treatment {font-size:14px}
 }
+
+.game .register-tip {font-size:14px;margin:12px 0;color:var(--petrol)}
+.game .register-tip p {margin:4px 0;color:inherit}
+.game .register-tip + button.primary {margin-top:0}
+.practice .feedback + small,.practice .primary + div small {margin-top:12px}
+.practice .register-tip + button {scroll-margin-bottom:155px}
+.decision-panel .feedback {background:var(--wash);padding:14px;border-left-color:var(--petrol)}
+.study-empty,.study-media figcaption {padding:12px 0;font-weight:600}
+.study-media>button {display:block;width:100%;overflow:hidden;background:#101919;color:white}
+.study-media img {width:100%;display:block}
+.study-media span,.study-zoom>div:first-child {display:flex;align-items:center;gap:12px;justify-content:center}
+.study-media span {padding:12px}
+.study-zoom[open] {display:flex;flex-direction:column;background:#080d0c;color:white;margin:auto;width:100%;max-width:900px;max-height:100dvh;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
+.study-zoom::backdrop {background:#000d}
+.study-zoom>div:first-child {flex:none;padding-bottom:10px}
+.study-zoom button {background:#203b35;color:white;min-width:48px;min-height:48px;font-size:23px}
+.study-zoom button:last-child {margin-left:auto}
+.study-zoom .study-pan {overflow:auto;overscroll-behavior:contain;min-height:0}
+.study-pan img {max-width:none}
+.study-zoom p {flex:none;text-align:center}
+html:has(.study-zoom[open]) {overflow:hidden}

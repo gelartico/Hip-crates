@@ -9,8 +9,6 @@ import { Launch } from './components/Launch';
 import { Teacher } from './components/Teacher';
 import { Mission } from './components/Mission';
 import { Station } from './components/Station';
-import { EcgViewer } from './components/EcgViewer';
-import { RadiologyViewerModal } from './components/RadiologyViewerModal';
 import { ClinicalDebrief } from './components/ClinicalDebrief';
 import { CaseCreatorModal } from './components/CaseCreatorModal';
 import { WelcomeStageModal } from './components/WelcomeStageModal';
@@ -77,8 +75,6 @@ export default function App() {
   const [elapsedMinutes, setElapsedMinutes] = useState<number>(0);
 
   // Modals state
-  const [isEcgModalOpen, setIsEcgModalOpen] = useState<boolean>(false);
-  const [isRadiologyModalOpen, setIsRadiologyModalOpen] = useState<boolean>(false);
   const [isDebriefModalOpen, setIsDebriefModalOpen] = useState<boolean>(false);
   const [isCaseCreatorModalOpen, setIsCaseCreatorModalOpen] = useState<boolean>(false);
 
@@ -398,6 +394,7 @@ export default function App() {
       department: resolution.department,
       afterMessages: patientMessages.length,
       orderText,
+      caseId: activeCase.id,
       orderId: resolution.matchedOrder?.id,
       actionId: resolution.actionId,
       responseText: guard && !scene && resolution.tipo === 'rechazado' ? 'Se registró la decisión de alta.'
@@ -412,15 +409,6 @@ export default function App() {
     };
 
     setNursingLogs((prev) => [...prev, newLog]);
-
-    // 4. If order is an image, open modal immediately or alert
-    if (!guard && resolution.tipo === 'imagen') {
-      if (resolution.imageType === 'ecg') {
-        setIsEcgModalOpen(true);
-      } else if (resolution.imageType === 'xray' || resolution.imageType === 'angiotac') {
-        setIsRadiologyModalOpen(true);
-      }
-    }
 
     // 5. If order triggers clinical treatment or penalty
     if (resolution.actionId) {
@@ -544,7 +532,7 @@ export default function App() {
         }}/>}
       {guard && attending && <Mission scene={scene} patient={activeCase} vitals={vitals}
         messages={patientMessages} logs={nursingLogs} busy={isSimulating} send={handleSendPatientMessage}
-        efficiency={efficiencyPoints} radiology={() => setIsRadiologyModalOpen(true)}
+        efficiency={efficiencyPoints}
         order={handleOrderProcessed} submit={answer => { setDecision(answer); setPhase('review'); }}
         examine={(title, finding) => setPatientMessages(prev => [...prev, {
           id: crypto.randomUUID(), sender: 'system', text: title + ' · ' + finding,
@@ -567,34 +555,10 @@ export default function App() {
 
       <Station key={activeCase.id + session.current} patient={activeCase} vitals={vitals} stage={stage}
         messages={patientMessages} logs={nursingLogs} busy={isSimulating} send={handleSendPatientMessage}
-        order={handleOrderProcessed} ecg={() => setIsEcgModalOpen(true)}
-        radiology={() => setIsRadiologyModalOpen(true)} evaluate={() => setIsDebriefModalOpen(true)}/>
+        order={handleOrderProcessed}
+        evaluate={() => setIsDebriefModalOpen(true)}/>
       </>}
       </div>
-
-      {/* Modal Visor Radiológico [Pedir Rx / Placa] */}
-      {isRadiologyModalOpen && (
-        <RadiologyViewerModal
-          clinicalCase={activeCase}
-          onClose={() => setIsRadiologyModalOpen(false)}
-        />
-      )}
-
-      {/* Modal ECG de 12 Derivaciones [Pedir ECG] */}
-      {isEcgModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-4 sm:p-6 shadow-2xl relative">
-            <button
-              onClick={() => setIsEcgModalOpen(false)}
-              aria-label="Cerrar ECG" className="absolute top-1 right-1 size-11 grid place-items-center p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors z-10"
-              title="Cerrar ECG"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            <EcgViewer clinicalCase={activeCase} />
-          </div>
-        </div>
-      )}
 
       {/* Modal Debrief de Competencias y Guías Clínicas */}
       {isDebriefModalOpen && (

@@ -1,0 +1,8 @@
+# Estudios por caso
+
+El informe procede de la orden del caso activo. El registro conserva caseId y orderId. Para cada tanda se añade un conjunto de Media en src/data/studyMedia.ts, con la clave compuesta, informe exacto, modalidad, procedencia, recurso, hallazgo normal o patológico y revisión. No se busca por título, órgano ni palabras del informe. Una asociación ambigua, sin aprobación o con informe modificado deja solo el texto y el aviso de imagen no disponible.
+
+1. Comprobar que la orden esté indicada en el caso. Usar su ID exacto y su modalidad. Para estudios nuevos se puede declarar modality en AvailableOrder.
+2. Preparar el material fuera de Git y de public. Registrar origen, licencia cuando corresponda, proyección y revisión. Verificar lateralidad, anatomía, hallazgos, coherencia del informe y ausencia de datos personales. Para ECG usar únicamente trazados validados o generados mediante simulación de señales.
+3. Para revisión aislada, preparar un JSON externo de tipo Media con review pending y src /candidata.png. Ejecutar localmente `STUDY_REVIEW=/ruta/externa/ficha.json npm run build -- --mode study-review --outDir /tmp/rx-local`. Copiar la imagen a /tmp/rx-local/candidata.png. Servir ese directorio solo en 127.0.0.1:3022 y ejecutar `python3 tests/study_review.py` para la radiografía de la misión respiratoria. No desplegar ese directorio. Vercel ignora este manifiesto.
+4. Tras aprobación explícita, incorporar solo el recurso aprobado con su ficha y fuente verificable, en un lote separado. No reutilizar una imagen normal por defecto. Probar que la apertura del resultado es el primer acceso a la imagen, comprobar ampliación y cierre, y verificar otros casos y estudios con pruebas negativas.

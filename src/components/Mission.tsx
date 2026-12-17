@@ -1,3 +1,5 @@
+import { ConductControls } from './ConductControls';
+import { StudyMedia } from './StudyMedia';
 import type { Scenario } from '../data/drafts/topic04';
 import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, ChevronRight, CircleHelp, ClipboardCheck, ClipboardList, FlaskConical, MessagesSquare, Send, Stethoscope } from 'lucide-react';
@@ -32,7 +34,7 @@ type Props = {
   scene?: Scenario;
   patient: ClinicalCase; vitals: VitalSigns; messages: ChatMessage[]; logs: NursingLogEntry[];
   busy:boolean; efficiency:number; send:(text:string) => void; examine:(title:string, finding:string) => void;
-  order:(resolution:OrderResolution, title:string) => void; radiology:() => void; submit:(decision:Decision) => void;
+  order:(resolution:OrderResolution, title:string) => void; submit:(decision:Decision) => void;
 };
 
 export function Monitor({vitals, initial, intubated}: {intubated?:boolean; vitals: VitalSigns; initial: VitalSigns}) {
@@ -45,7 +47,7 @@ export function Monitor({vitals, initial, intubated}: {intubated?:boolean; vital
   </div>;
 }
 
-export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send,examine,order,radiology,submit}:Props) {
+export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send,examine,order,submit}:Props) {
   const navigation = scene ? legacyTabs : tabs;
   const [choice,setChoice] = useState('');
   const [warning,setWarning] = useState(false);
@@ -137,15 +139,11 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
           <section ref={treatments}>
             <small>02 · Qué vas a hacer</small>
             <p>Elige y registra para aplicar. El coste de eficiencia no resta puntaje clínico.</p>
-            {choices.filter(o => o.actionId).map(o => {
-              const done = registered.some(l => l.actionId === o.actionId);
-              return <button key={o.id} className="treatment" disabled={done || busy} aria-pressed={choice===o.id}
-                onClick={() => setChoice(choice===o.id ? '' : o.id)}>
-                {labels[o.id] || o.titulo}
-                <span>{done ? 'Registrada' : o.tiempo_espera_min+' min · '+(o.costo_puntos ? '−'+o.costo_puntos : '0')}</span>
-              </button>;
-            })}
-            <button className="primary" disabled={!picked || busy} onClick={apply}>Registrar conducta</button>
+            <ConductControls selected={choice} select={setChoice} register={apply} busy={busy}
+              options={choices.filter(o => o.actionId).map(o => ({
+                id:o.id, title:labels[o.id] || o.titulo, registered:registered.some(l => l.actionId === o.actionId),
+                detail:o.tiempo_espera_min+' min · '+(o.costo_puntos ? '−'+o.costo_puntos : '0'),
+              }))}/>
             {last.actionId && !picked && <div className="feedback" role="status" ref={confirmation}>
               <small>Conducta registrada</small><strong>{last.orderText}</strong>
               <p>{last.responseText}</p><b>{last.changes}</b>
@@ -160,12 +158,13 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
             {picked && <p>La selección pendiente no se aplicará al entregar.</p>}
             {!hypothesis.trim() && <p>Elige o escribe una hipótesis para entregar.</p>}
             <button className="primary" disabled={busy || !hypothesis.trim()}
-              onClick={() => registered.length ? deliver() : setWarning(true)}>Confirmar entrega</button>
+              onClick={() => registered.length && !picked ? deliver() : setWarning(true)}>Confirmar entrega</button>
           </section>
           {warning && <dialog ref={el => {if (el && !el.open) el.showModal()}} className="delivery-warning"
             aria-labelledby="warning-title" onCancel={() => setWarning(false)}>
-            <h2 id="warning-title">No registraste ninguna conducta</h2>
-            <p>Si entregas ahora, no se acreditará ningún criterio de conducta.</p>
+            <h2 id="warning-title">{registered.length ? 'Hay una conducta sin registrar' : 'No registraste ninguna conducta'}</h2>
+            {picked && <p>«{labels[picked.id] || picked.titulo}» está seleccionada. Si entregas ahora, no se aplicará.</p>}
+            {!registered.length && <p>Si entregas ahora, no se acreditará ningún criterio de conducta.</p>}
             <button className="primary" onClick={returnToChoice}>Volver a decidir</button>
             <button onClick={deliver}>Entregar igual</button>
           </dialog>}
@@ -229,7 +228,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
         <small>{selected.timestamp} · {selected.department}</small>
         <h1>{selected.orderText}</h1><p>{selected.responseText}</p><b>{selected.changes}</b>
         {Object.entries(selected.valores || {}).map(([name,value]) => <section key={name}><small>{name}</small><p>{value}</p></section>)}
-        {selected.imageType === 'xray' && <button className="primary" onClick={radiology}>Ver radiografía</button>}
+        <StudyMedia key={selected.id} patient={patient} log={selected}/>
         {!scene && <p>{selected.waitTimeMin} min simulados · Coste de eficiencia {selected.cost}</p>}
       </>}
       {scene && screen === 'solve' && <>

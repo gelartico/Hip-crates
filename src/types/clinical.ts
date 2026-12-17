@@ -64,6 +64,7 @@ export interface ClinicalAction {
 }
 
 export interface AvailableOrder {
+  modality?: 'RX' | 'TC' | 'VEDA' | 'ECG' | 'RM' | 'Ecografía' | 'Imagen';
   id: string;
   keywords: string[];
   department: 'Laboratorio central' | 'Radiología & Imagen' | 'Cardiología' | 'Enfermería de Urgencias' | 'Farmacia Hospitalaria';
@@ -79,6 +80,7 @@ export interface AvailableOrder {
 }
 
 export interface NursingLogEntry {
+  caseId?: string;
   actionId?: string;
   changes?: string;
   orderId?: string;

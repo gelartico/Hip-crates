@@ -5,7 +5,7 @@ import { renderToStaticMarkup as render } from 'react-dom/server';
 import { CLINICAL_CASES } from '../src/data/cases';
 import { Reception, Review, respiratoryId } from '../src/components/Guardia';
 import { HospitalOrderTerminal } from '../src/components/HospitalOrderTerminal';
-import { RadiologyViewerModal } from '../src/components/RadiologyViewerModal';
+import { StudyMedia } from '../src/components/StudyMedia';
 import { evaluateCase } from '../src/components/ClinicalDebrief';
 import { resolveHospitalOrder } from '../src/utils/orderSystem';
 
@@ -15,10 +15,15 @@ const noop = () => {};
 test('El diagnóstico queda fuera de la recepción, los catálogos y la radiografía', () => {
   const reception = render(<Reception start={noop}/>);
   assert.ok(reception.includes("Jugar guardia"));
-  const xray = render(<RadiologyViewerModal clinicalCase={patient} onClose={noop}/>);
+  const order = patient.ordenes_disponibles.estudios.find(o => o.id==='rx_torax_pneumo')!;
+  const xray = render(<StudyMedia patient={patient} log={{caseId:patient.id, orderId:order.id,
+    id:'rx',timestamp:'08:15',department:order.department,orderText:'Rx',responseText:order.reporte,
+    cost:order.costo_puntos,waitTimeMin:order.tiempo_espera_min,tipo:order.tipo}}/>);
+  assert.match(xray,/Imagen no disponible/);
+  assert.doesNotMatch(xray,/<img|<svg|Sin infiltrados/);
   const catalogs = (['estudios', 'tratamiento'] as const).map(tab =>
     render(<HospitalOrderTerminal clinicalCase={patient} activeTab={tab} logs={[]}
-      onOrderProcessed={noop} onOpenEcg={noop} onOpenRadiology={noop}/>)).join('');
+      onOrderProcessed={noop}/>)).join('');
   assert.doesNotMatch(reception + catalogs + xray, /neumon[ií]|neumococ|pneumon|\bNAC\b/i);
   assert.doesNotMatch(catalogs, /Leucocitosis 16,800/);
 });

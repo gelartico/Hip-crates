@@ -18,8 +18,6 @@ interface Props {
   busy: boolean;
   send: (text: string) => void;
   order: (resolution: OrderResolution, text: string) => void;
-  ecg: () => void;
-  radiology: () => void;
   evaluate: () => void;
 }
 
@@ -29,7 +27,7 @@ const views = [
   {id:'tratamiento', label:'Conducta', icon:Pill},
 ] as const;
 
-export function Station({patient, vitals, stage, messages, logs, busy, send, order, ecg, radiology, evaluate}: Props) {
+export function Station({patient, vitals, stage, messages, logs, busy, send, order, evaluate}: Props) {
   const [view, setView] = useState<typeof views[number]['id'] | 'enfermeria'>('entrevista');
   const [showFile, setShowFile] = useState(false);
   const guard = patient.id === respiratoryId;
@@ -103,7 +101,7 @@ export function Station({patient, vitals, stage, messages, logs, busy, send, ord
       {(['estudios','tratamiento','enfermeria'] as const).map(tab =>
         (guard || view === tab) && <div key={tab} className="order-view" hidden={view !== tab}>
           <HospitalOrderTerminal clinicalCase={patient} activeTab={tab} guide={view === tab && guide}
-            logs={logs} onOrderProcessed={order} onOpenEcg={ecg} onOpenRadiology={radiology}/>
+            logs={logs} onOrderProcessed={order}/>
         </div>
       )}
     </section>

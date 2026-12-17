@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -8,8 +9,12 @@ export default defineConfig(({mode}) => {
     ? process.env.VERCEL_ENV === 'preview' &&
       process.env.VERCEL_GIT_COMMIT_REF === 'borrador/banco-respiratorio-04'
     : mode === 'revision' || mode === 'development';
+  // A local reviewer supplies an external manifest and image. Never read
+  // these files on Vercel, including on protected preview deployments.
+  const manifest = !process.env.VERCEL && mode === 'study-review' && process.env.STUDY_REVIEW;
+  const candidate = manifest ? JSON.parse(readFileSync(manifest,'utf8')) : null;
   return {
-    define: {'import.meta.env.TEACHER_BUILD': JSON.stringify(teacherBuild)},
+    define: {__LOCAL_STUDY__: JSON.stringify(candidate), 'import.meta.env.TEACHER_BUILD': JSON.stringify(teacherBuild)},
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

@@ -1,6 +1,7 @@
+import { StudyMedia } from './StudyMedia';
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { ClinicalCase, NursingLogEntry, AvailableOrder } from '../types/clinical';
-import { resolveHospitalOrder, OrderResolution } from '../utils/orderSystem';
+import { resolveCatalogOrder, resolveHospitalOrder, OrderResolution } from '../utils/orderSystem';
 import {
   Send,
   FileText,
@@ -8,7 +9,6 @@ import {
   Image as ImageIcon,
   TestTube,
   Stethoscope,
-  ExternalLink,
   ChevronDown,
   ChevronUp,
   Pill,
@@ -22,8 +22,6 @@ interface HospitalOrderTerminalProps {
   activeTab: TabType;
   logs: NursingLogEntry[];
   onOrderProcessed: (resolution: OrderResolution, orderText: string) => void;
-  onOpenEcg: () => void;
-  onOpenRadiology: () => void;
 }
 
 type TabType = 'estudios' | 'tratamiento' | 'enfermeria';
@@ -33,8 +31,6 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
   activeTab,
   logs,
   onOrderProcessed,
-  onOpenEcg,
-  onOpenRadiology,
 }) => {
 
 
@@ -127,23 +123,16 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
     setShowSuggestions(false);
   };
 
-  const handleExecuteOrder = (orderQuery: string) => {
+  const handleExecuteOrder = (orderQuery: string, selected?: AvailableOrder) => {
     if (!orderQuery.trim()) return;
     setInputText('');
     setShowSuggestions(false);
 
-    // Resolve order against JSON keywords
-    const resolution = resolveHospitalOrder(orderQuery, clinicalCase);
+    const resolution = selected ? resolveCatalogOrder(selected) : resolveHospitalOrder(orderQuery, clinicalCase);
     onOrderProcessed(resolution, orderQuery);
-
-    // If an action was processed, ensure accordion is expanded if matching study
-    if (resolution.department.includes('Laboratorio') || resolution.department.includes('Radiología') || resolution.department.includes('Cardiología')) {
-      const match = diagnosticStudies.find((s) =>
-        s.keywords.some((kw) => orderQuery.toLowerCase().includes(kw.toLowerCase()))
-      );
-      if (match && !expandedStudies.includes(match.id)) {
-        setExpandedStudies((prev) => [...prev, match.id]);
-      }
+    const match = resolution.matchedOrder;
+    if (match && !expandedStudies.includes(match.id)) {
+      setExpandedStudies(prev => [...prev, match.id]);
     }
   };
 
@@ -159,21 +148,9 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
     );
   };
 
-  // Check if study is already requested in logs
-  const isStudyRequested = (study: AvailableOrder) => {
-    if (guard) return logs.some(log => log.orderId === study.id);
-    return logs.some((log) =>
-      study.keywords.some((kw) => log.orderText.toLowerCase().includes(kw.toLowerCase()))
-    );
-  };
-
-  // Find result for study in nursing logs
-  const getStudyLog = (study: AvailableOrder) => {
-    if (guard) return logs.find(log => log.orderId === study.id);
-    return logs.find((log) =>
-      study.keywords.some((kw) => log.orderText.toLowerCase().includes(kw.toLowerCase()))
-    );
-  };
+  const getStudyLog = (study: AvailableOrder) =>
+    logs.find(log => log.caseId === clinicalCase.id && log.orderId === study.id);
+  const isStudyRequested = (study: AvailableOrder) => !!getStudyLog(study);
 
   useEffect(() => {
     if (activeTab === 'enfermeria' && logEndRef.current?.getClientRects().length) {
@@ -285,7 +262,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
                               type="button"
                               onClick={(e) => {
                                 e.stopPropagation();
-                                handleExecuteOrder(study.titulo);
+                                handleExecuteOrder(study.titulo, study);
                               }}
                               className="px-2.5 py-1 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white font-medium text-xs transition-colors shadow-xs"
                             >
@@ -306,8 +283,6 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
                           <div className="text-slate-300 leading-relaxed pt-2">
                             {studyLog ? (
                               studyLog.responseText.replace(/\*/g, '')
-                            ) : !guard && study.reporte ? (
-                              study.reporte.replace(/\*/g, '')
                             ) : (
                               <span className="text-slate-500 italic">
                                 Haga clic en 'Solicitar' para enviar la orden y obtener el informe detallado de este estudio.
@@ -316,7 +291,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
                           </div>
 
                           {/* Structured Laboratory Values Table */}
-                          {(studyLog?.valores || (!guard && study.valores)) && (
+                          {studyLog?.valores && (
                             <div className="p-2 bg-slate-950/90 border border-slate-800 rounded-lg space-y-1 font-mono text-xs">
                               {Object.entries(studyLog?.valores || study.valores || {}).map(([k, v]) => (
                                 <div
@@ -330,24 +305,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
                             </div>
                           )}
 
-                          {/* Direct action viewer button */}
-                          {isImage && (!guard || requested) && (
-                            <div className="pt-2 flex justify-end">
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (study.id.includes('ecg')) onOpenEcg();
-                                  else onOpenRadiology();
-                                }}
-                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition-colors shadow"
-                              >
-                                <ExternalLink className="w-3.5 h-3.5" />
-                                <span>
-                                  Abrir Visor {study.id.includes('ecg') ? 'ECG 12 Derivaciones' : 'Radiológico'}
-                                </span>
-                              </button>
-                            </div>
-                          )}
+                          {studyLog && <StudyMedia key={studyLog.id} patient={clinicalCase} log={studyLog}/>}
                         </div>
                       )}
                     </div>
@@ -543,21 +501,7 @@ export const HospitalOrderTerminal: React.FC<HospitalOrderTerminalProps> = ({
                         </div>
                       )}
 
-                      {isImage && (
-                        <div className="mt-2 pt-1.5 border-t border-slate-800/80 flex justify-end">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (log.imageType === 'ecg') onOpenEcg();
-                              else onOpenRadiology();
-                            }}
-                            className="flex items-center gap-1 px-2.5 py-1 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold transition-colors"
-                          >
-                            <ExternalLink className="w-3 h-3" />
-                            <span>Abrir Visor</span>
-                          </button>
-                        </div>
-                      )}
+                      <StudyMedia patient={clinicalCase} log={log}/>
                     </div>
                   </div>
                 );
