@@ -13,8 +13,8 @@ const patient = CLINICAL_CASES.find(c => c.id === respiratoryId)!;
 const noop = () => {};
 
 test('El diagnóstico queda fuera de la recepción, los catálogos y la radiografía', () => {
-  const reception = render(<Reception patient={patient} start={noop} modules={noop}/>);
-  assert.ok(reception.includes(patient.chiefComplaint));
+  const reception = render(<Reception start={noop} modules={noop}/>);
+  assert.ok(reception.includes("Jugar guardia"));
   const xray = render(<RadiologyViewerModal clinicalCase={patient} onClose={noop}/>);
   const catalogs = (['estudios', 'tratamiento'] as const).map(tab =>
     render(<HospitalOrderTerminal clinicalCase={patient} activeTab={tab} logs={[]}
@@ -37,7 +37,7 @@ test('El puntaje solo depende de las acciones obligatorias ya registradas', () =
 
 test('La revisión separa los intentos y marca las explicaciones ausentes', () => {
   const copy = {...patient, expectedActions: patient.expectedActions.map(a => ({...a, rationale: ''}))};
-  const html = render(<Review patient={copy} actions={[]} messages={[]}
+  const html = render(<Review vitals={copy.initialVitals} decision={{hypothesis:"Incierta",plan:"Observar"}} patient={copy} actions={[]} messages={[]}
     logs={[{id:'0',timestamp:'08:00',department:'Enfermería',orderText:'Ingreso',
       responseText:'',cost:0,waitTimeMin:0,tipo:'tratamiento'}]}
     previous={{actions:['oxygen_therapy'],orders:['Oxigenoterapia']}} retry={noop}/>);

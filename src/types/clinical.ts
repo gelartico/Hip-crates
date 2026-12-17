@@ -79,6 +79,7 @@ export interface AvailableOrder {
 }
 
 export interface NursingLogEntry {
+  changes?: string;
   orderId?: string;
   afterMessages?: number; // Position relative to the interview, independent of simulated time.
   id: string;
@@ -143,6 +144,7 @@ export interface ClinicalCase {
 }
 
 export interface ChatMessage {
+  changes?: string;
   id: string;
   sender: 'student' | 'robodoc' | 'system';
   text: string;

@@ -82,7 +82,7 @@
 .suggestions span {display:none}
 .suggestions button,.station-frame form button,.station-frame input {border-radius:6px;border:1px solid var(--rule)}
 .suggestions button {font-size:13px;min-height:34px;padding:5px 10px}
-.station-frame button:hover:not(:disabled):not(.evaluate):not([type=submit]) {background-color:#0b625811}
+.station-frame:where(:not(.game)) button:hover:not(:disabled):not(.evaluate):not([type=submit]) {background-color:#0b625811}
 .station-frame form {padding:0;flex:none}
 .station-frame form input {background:white;min-width:0;min-height:48px;font-size:16px}
 .station-frame form button {min-width:46px;height:46px;justify-content:center}

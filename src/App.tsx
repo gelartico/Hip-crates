@@ -3,7 +3,8 @@ import React, { useRef, useState } from 'react';
 import { CLINICAL_CASES } from './data/cases';
 import { VitalSigns, ClinicalStage, ChatMessage, NursingLogEntry, ClinicalCase } from './types/clinical';
 import { Header } from './components/Navigation/Header';
-import { ConfirmDelivery, Reception, Review, respiratoryId, type Attempt } from './components/Guardia';
+import { changes, type Decision, Reception, Review, respiratoryId, type Attempt } from './components/Guardia';
+import { Mission } from './components/Mission';
 import { Station } from './components/Station';
 import { EcgViewer } from './components/EcgViewer';
 import { RadiologyViewerModal } from './components/RadiologyViewerModal';
@@ -15,6 +16,7 @@ import { processStudentInteraction } from './utils/clinicalEngine';
 import { medicalAudio } from './utils/audioSynth';
 import { getClientGeminiApiKey } from './utils/geminiClient';
 import { X } from 'lucide-react';
+import './components/mission.css';
 import confetti from 'canvas-confetti';
 
 const WELCOME_STAGE_0_MESSAGE = `¡Bienvenidos a Hipócrates, el mejor simulador de casos clínicos! 🩺🤖
@@ -41,7 +43,7 @@ export default function App() {
   const [isSimulating, setIsSimulating] = useState<boolean>(false);
   const [isWelcomeModalOpen, setIsWelcomeModalOpen] = useState(false);
   const [phase, setPhase] = useState<'receive' | 'attend' | 'review'>('receive');
-  const [confirmDelivery, setConfirmDelivery] = useState(false);
+  const [decision, setDecision] = useState<Decision>();
   const [previous, setPrevious] = useState<Attempt>();
   const guard = activeCase.id === respiratoryId;
   const attending = !guard || phase === 'attend';
@@ -255,7 +257,7 @@ export default function App() {
             caseId: activeCase.id,
             currentVitals: vitals,
             currentStage: stage,
-            history: patientMessages.slice(-5).map(({ type, ...message }) => message),
+            history: patientMessages.filter(m => !m.isPhysicalExam).slice(-5).map(({ type, changes, ...message }) => message),
             administeredActions,
           }),
         });
@@ -321,6 +323,7 @@ export default function App() {
         id: `msg-${Date.now()}-robodoc`,
         sender: 'robodoc',
         text: result.reply,
+        changes: guard ? changes(vitals, result.vitalUpdates) : undefined,
         type: result.actionDetected ? 'treatment' : undefined,
         timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
@@ -328,7 +331,7 @@ export default function App() {
       setPatientMessages((prev) => result.selectedCaseId ? [robodocMessage] : [...prev, robodocMessage]);
 
       // Voice synthesis
-      if (result.selectedCaseId !== respiratoryId) medicalAudio.speakText(result.reply, speaker.gender === 'femenino');
+      if (!guard && result.selectedCaseId !== respiratoryId) medicalAudio.speakText(result.reply, speaker.gender === 'femenino');
     } catch (err) {
       console.error('Error handling student query:', err);
     } finally {
@@ -354,7 +357,13 @@ export default function App() {
     const timeFormatted = `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}`;
 
     // 3. Create and append nursing log entry
+    const effect = guard && resolution.actionId
+      ? activeCase.expectedActions.find(a => a.id === resolution.actionId)?.vitalImpact
+        ?? activeCase.contraindicatedActions.find(a => a.id === resolution.actionId)?.vitalPenalty
+      : undefined;
+    if (effect) setVitals(v => ({...v, ...effect}));
     const newLog: NursingLogEntry = {
+      changes: changes(vitals, effect),
       id: `log-${Date.now()}`,
       timestamp: timeFormatted,
       department: resolution.department,
@@ -374,7 +383,7 @@ export default function App() {
     setNursingLogs((prev) => [...prev, newLog]);
 
     // 4. If order is an image, open modal immediately or alert
-    if (resolution.tipo === 'imagen') {
+    if (!guard && resolution.tipo === 'imagen') {
       if (resolution.imageType === 'ecg') {
         setIsEcgModalOpen(true);
       } else if (resolution.imageType === 'xray' || resolution.imageType === 'angiotac') {
@@ -487,20 +496,27 @@ export default function App() {
 
   return (
     <div className="simulator bg-slate-950 text-slate-100 font-sans">
-      <div className="station-frame">
-      {guard && phase === 'receive' && <Reception patient={activeCase} modules={() => setIsWelcomeModalOpen(true)}
+      <div className={guard ? "station-frame game" : "station-frame"}>
+      {guard && phase === 'receive' && <Reception modules={() => setIsWelcomeModalOpen(true)}
         start={() => {
           handleResetCase();
           setPhase('attend');
-          medicalAudio.speakText(getInitialMessage(activeCase).text, activeCase.gender === 'femenino');
         }} />}
-      {guard && phase === 'review' && <Review patient={activeCase} actions={administeredActions}
+      {guard && phase === 'review' && decision && <Review vitals={vitals} decision={decision} patient={activeCase} actions={administeredActions}
         logs={nursingLogs} messages={patientMessages} previous={previous} retry={() => {
-          setPrevious({actions: administeredActions, orders: nursingLogs.slice(1).map(l => l.orderText)});
+          setPrevious({decision, actions: administeredActions, orders: nursingLogs.slice(1).map(l => l.orderText)});
           handleResetCase();
-          setPhase('receive');
+          setPhase('attend');
         }}/>}
-      {attending && <>
+      {guard && attending && <Mission patient={activeCase} vitals={vitals}
+        messages={patientMessages} logs={nursingLogs} busy={isSimulating} send={handleSendPatientMessage}
+        efficiency={efficiencyPoints} radiology={() => setIsRadiologyModalOpen(true)}
+        order={handleOrderProcessed} submit={answer => { setDecision(answer); setPhase('review'); }}
+        examine={(title, finding) => setPatientMessages(prev => [...prev, {
+          id: crypto.randomUUID(), sender: 'system', text: title + ' · ' + finding,
+          isPhysicalExam: true, timestamp: nursingLogs.at(-1)!.timestamp,
+        }])}/>}
+      {!guard && <>
       <Header
         currentCase={activeCase}
         cases={casesList}
@@ -508,7 +524,6 @@ export default function App() {
         onResetCase={() => {
           if (!canLeave()) return;
           handleResetCase();
-          if (guard) setPhase('receive');
         }}
         onOpenCaseCreator={() => setIsCaseCreatorModalOpen(true)}
         onGoToWelcome={() => setIsWelcomeModalOpen(true)}
@@ -519,11 +534,7 @@ export default function App() {
       <Station key={activeCase.id + session.current} patient={activeCase} vitals={vitals} stage={stage}
         messages={patientMessages} logs={nursingLogs} busy={isSimulating} send={handleSendPatientMessage}
         order={handleOrderProcessed} ecg={() => setIsEcgModalOpen(true)}
-        radiology={() => setIsRadiologyModalOpen(true)} evaluate={() => guard ? setConfirmDelivery(true) : setIsDebriefModalOpen(true)}/>
-      {confirmDelivery && <ConfirmDelivery cancel={() => setConfirmDelivery(false)} submit={() => {
-        setConfirmDelivery(false);
-        setPhase('review');
-      }}/>}
+        radiology={() => setIsRadiologyModalOpen(true)} evaluate={() => setIsDebriefModalOpen(true)}/>
       </>}
       </div>
 

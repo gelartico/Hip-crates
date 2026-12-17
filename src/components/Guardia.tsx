@@ -1,99 +1,98 @@
-import { useEffect, useRef } from 'react';
-import { ArrowRight, Check, Minus, RotateCcw, Wind } from 'lucide-react';
-import type { ChatMessage, ClinicalCase, NursingLogEntry } from '../types/clinical';
+import { ArrowRight, Check, Minus, RotateCcw } from 'lucide-react';
+import type { ChatMessage, ClinicalCase, NursingLogEntry, VitalSigns } from '../types/clinical';
 import { evaluateCase } from './ClinicalDebrief';
 
 export const respiratoryId = 'caso_resp_001';
-export type Attempt = { actions: string[]; orders: string[] };
+export type Decision = { hypothesis: string; plan: string };
+export type Attempt = { actions: string[]; orders: string[]; decision?: Decision };
 
-export function Reception({patient, start, modules}: {
-  patient: ClinicalCase; start: () => void; modules: () => void;
-}) {
-  return <main className="shift-page">
-    <div className="shift-sheet reception">
-      <div className="signature">
-        <img src="/hipocrates.svg" width="96" height="112" alt="" />
-        <div><h1>Hipócrates</h1><p>Tu próxima guardia empieza aquí</p></div>
-      </div>
-      <div className="shift-heading"><small>01 / 03 · Recibir paciente</small></div>
-      <div className="admission">
-        <Wind size={34}/>
-        <div><strong>{patient.code}</strong><p>{patient.patientName} · {patient.age} años · {patient.gender}</p></div>
-      </div>
-      <section><small>Motivo de consulta</small><p>{patient.chiefComplaint}</p></section>
-      <div className="shift-actions">
-        <button className="evaluate" onClick={start}>Empezar guardia <ArrowRight size={18}/></button>
-        <button onClick={modules}>Otros módulos</button>
-      </div>
-    </div>
+export const metrics = {
+  oxygenSat:'SpO₂', respRate:'FR', heartRate:'FC', temperature:'Temp.',
+  painScore:'Dolor', bpSystolic:'PAS', bpDiastolic:'PAD',
+};
+
+export function changes(before: VitalSigns, updates?: Partial<VitalSigns>) {
+  return (Object.keys(metrics) as (keyof VitalSigns)[])
+    .filter(k => updates?.[k] != null && updates[k] !== before[k])
+    .map(k => metrics[k]+' '+before[k]+' → '+updates![k]).join(' · ');
+}
+
+export function Reception({start, modules}: {start: () => void; modules: () => void}) {
+  return <main className="cover">
+    <section>
+      <img width="96" height="112" src="/hipocrates.svg" alt=""/>
+      <h1>Hipócrates</h1>
+      <p>Tu próxima guardia empieza aquí</p>
+    </section>
+    <img className="scene" alt="" src="/guardia.svg" width="460" height="268"/>
+    <footer>
+      <small>Guardia 01 · Urgencias</small>
+      <button className="primary" onClick={start}>Jugar guardia <ArrowRight/></button>
+      <details><summary>Más opciones</summary><button onClick={modules}>Otros módulos</button></details>
+    </footer>
   </main>;
 }
 
-export function ConfirmDelivery({cancel, submit}: {cancel: () => void; submit: () => void}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const node = dialog.current!;
-    node.showModal();
-    return () => node.close();
-  }, []);
-  return <dialog className="delivery" ref={dialog} onCancel={cancel} aria-labelledby="deliver-title">
-    <h2 id="deliver-title">¿Entregar mi caso?</h2>
-    <p>Se cerrará este intento. Podrás revisar tus decisiones y volver a intentarlo desde cero.</p>
-    <div className="shift-actions">
-      <button onClick={cancel}>Seguir atendiendo</button>
-      <button className="evaluate" onClick={submit}>Confirmar entrega</button>
-    </div>
-  </dialog>;
+export function RecordLog({messages, logs}: {messages: ChatMessage[]; logs: NursingLogEntry[]}) {
+  return <ol className="logbook">
+    {messages.map((m,i) => <li key={m.id}>
+      <small>{m.sender === 'student' ? 'Tú' : m.isPhysicalExam ? 'Exploración de ingreso' : m.type === 'treatment' ? 'Conducta' : 'Paciente'}</small>
+      <p>{m.text.replaceAll('*','')}</p>
+      {m.changes && <b>{m.changes}</b>}
+      {logs.slice(1).filter(l => l.afterMessages === i+1).map(l =>
+        <article key={l.id}><small>{l.timestamp} · {l.orderText}</small>
+          <p>{l.responseText}</p>{l.changes && <b>{l.changes}</b>}
+        </article>)}
+    </li>)}
+  </ol>;
 }
 
 const pending = 'Explicación clínica pendiente de validación.';
 
-export function Review({patient, actions, messages, logs, previous, retry}: {
+export function Review({patient, actions, messages, logs, previous, retry, decision, vitals}: {
   patient: ClinicalCase; actions: string[]; messages: ChatMessage[]; logs: NursingLogEntry[];
-  previous?: Attempt; retry: () => void;
+  previous?: Attempt; retry: () => void; decision: Decision; vitals: VitalSigns;
 }) {
   const {scorePercent, passedCount, criteria} = evaluateCase(patient, actions);
   const before = previous && evaluateCase(patient, previous.actions);
   const notes = patient.debriefNotes;
-  const questions = messages.filter(m => m.sender === 'student');
-  return <main className="shift-page">
-    <div className="shift-sheet review">
-      <div className="shift-heading">
-        <small>03 / 03 · {patient.code}</small>
-        <h1>Revisar caso</h1>
-        <p>{patient.targetDiagnosis}</p>
-      </div>
-      <div className="outcome">
-        <div><small>Puntaje clínico</small>
-          <strong>{scorePercent === null ? 'Sin evaluación' : scorePercent + '%'}</strong>
-          <span>{passedCount} de {criteria.length} criterios</span>
-          {before && <p>Intento anterior: {before.scorePercent}%</p>}
-        </div>
-        <button onClick={retry}><RotateCcw size={16}/> Reintentar caso</button>
-      </div>
-      <details className="decisions">
-        <summary>Registro del intento · Entrevista ({questions.length}) · Órdenes ({logs.length - 1})</summary>
-        {questions.map(q => <p key={q.id}>{q.text}</p>)}
-        {logs.slice(1).map(l => <p key={l.id}>{l.timestamp} · {l.orderText} — {l.responseText}</p>)}
-        {previous && <p>Órdenes anteriores: {previous.orders.join(' · ') || 'Ninguna'}</p>}
-      </details>
-      {[true,false].map(done => <section key={String(done)}>
-        <h2>{done ? 'Qué hiciste' : 'Qué te faltó'}</h2>
-        {!criteria.some(c => c.passed === done) && <p>{done ? 'Sin criterios cumplidos.' : 'No quedan criterios pendientes.'}</p>}
-        {criteria.map((criterion, i) => criterion.passed === done && <div className="decision" key={criterion.label}>
-          {done ? <Check/> : <Minus/>}
-          <div><strong>{criterion.label}</strong>
-            {before && <small>Antes: {before.criteria[i].passed ? 'Cumplido' : 'Pendiente'}</small>}
-            <p>{patient.expectedActions.find(a => a.name === criterion.label)?.rationale?.trim() || pending}</p>
-          </div>
-        </div>)}
+  const rationale = (label: string) => patient.expectedActions.find(a => a.name === label)?.rationale?.trim() || pending;
+  const delta = changes(patient.initialVitals, vitals);
+  return <main className="report">
+    <small>Guardia 01 · Entrega</small>
+    <h1>Desenlace</h1>
+    <h2>{patient.targetDiagnosis}</h2>
+    <p className="status">{delta || 'Sin cambios registrados en los signos vitales.'}</p>
+    {patient.contraindicatedActions.filter(a => actions.includes(a.id)).map(a =>
+      <section key={a.id}><h3>{a.name}</h3><p>{a.harmRationale || pending}</p></section>)}
+    {[true,false].map(done => {
+      const item = criteria.find(c => c.passed === done);
+      return <section key={String(done)}>
+        <small>{done ? 'Buena decisión' : 'Omisión'}</small>
+        {item ? <><h3>{item.label}</h3><p>{rationale(item.label)}</p></>
+          : <p>{done ? 'Sin criterios cumplidos.' : 'No quedan criterios pendientes.'}</p>}
+      </section>;
+    })}
+    <section><small>Tu entrega · Sin puntaje</small><p>{decision.hypothesis} → {decision.plan}</p>
+      {previous && <>
+        <p><b>Antes</b> · {previous.decision?.hypothesis} → {previous.decision?.plan}</p>
+        <p><b>Órdenes anteriores</b> · {previous.orders.join(' → ') || 'Ninguna'}</p>
+        <p><b>Esta vez</b> · {logs.slice(1).map(l => l.orderText).join(' → ') || 'Ninguna'}</p>
+      </>}
+    </section>
+    <div className="grade"><strong>{scorePercent}%</strong> {passedCount} de {criteria.length} criterios clínicos</div>
+    {before && <p>Intento anterior: {before.scorePercent}%</p>}
+    <details><summary>Rúbrica completa</summary>
+      {criteria.map(({passed,label},i) => <section key={label}>
+        {passed ? <Check/> : <Minus/>}<b>{passed ? 'Cumplido' : 'Pendiente'}</b>
+        {before && <span> · Antes {before.criteria[i].passed ? 'cumplido' : 'pendiente'}</span>}
+        <h3>{label}</h3><p>{rationale(label)}</p>
       </section>)}
-      {patient.contraindicatedActions.filter(a => actions.includes(a.id)).map(a =>
-        <section key={a.id}><h2>{a.name}</h2><p>{a.harmRationale || pending}</p></section>)}
-      <section><h2>Por qué importa</h2><p>{notes?.clinicalPearl || pending}</p>
-        <ul>{notes?.keyPitfalls?.map(note => <li key={note}>{note}</li>)}</ul>
-        <p>{notes?.guidelineReference}</p>
-      </section>
-    </div>
+      <h3>Por qué importa</h3><p>{notes?.clinicalPearl || pending}</p>
+      <ul>{notes?.keyPitfalls?.map(note => <li key={note}>{note}</li>)}</ul>
+      <p>{notes?.guidelineReference}</p>
+    </details>
+    <details><summary>Registro de la guardia</summary><RecordLog logs={logs} messages={messages}/></details>
+    <button className="primary" onClick={retry}><RotateCcw size={18}/> Reintentar guardia</button>
   </main>;
 }
