@@ -13,6 +13,21 @@ export interface OrderResolution {
   isActionTreatment?: boolean;
 }
 
+export function resolveCatalogOrder(item: AvailableOrder): OrderResolution {
+  return {
+    matchedOrder: item,
+    department: item.department,
+    responseText: item.reporte,
+    cost: item.costo_puntos,
+    waitTimeMin: item.tiempo_espera_min,
+    tipo: item.tipo,
+    valores: item.valores,
+    imageType: item.imageType,
+    actionId: item.actionId,
+    isActionTreatment: item.tipo === 'tratamiento',
+  };
+}
+
 export function resolveHospitalOrder(input: string, clinicalCase: ClinicalCase): OrderResolution {
   const query = input.toLowerCase().trim();
   const normalized = query.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -26,20 +41,7 @@ export function resolveHospitalOrder(input: string, clinicalCase: ClinicalCase):
       return normalized.includes(normKw) || normKw.includes(normalized);
     });
 
-    if (isMatched) {
-      return {
-        matchedOrder: item,
-        department: item.department,
-        responseText: item.reporte,
-        cost: item.costo_puntos,
-        waitTimeMin: item.tiempo_espera_min,
-        tipo: item.tipo,
-        valores: item.valores,
-        imageType: item.imageType,
-        actionId: item.actionId,
-        isActionTreatment: item.tipo === 'tratamiento',
-      };
-    }
+    if (isMatched) return resolveCatalogOrder(item);
   }
 
   // Common inappropriate orders based on clinical case context

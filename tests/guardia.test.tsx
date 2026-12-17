@@ -46,3 +46,12 @@ test('La revisión separa los intentos y marca las explicaciones ausentes', () =
   assert.match(html, /Intento anterior: 33%/);
   assert.match(html, /Explicación clínica pendiente de validación/);
 });
+
+test('La orden elegida conserva su identificador y el de la acción que usa la rúbrica', async () => {
+  const {resolveCatalogOrder} = await import('../src/utils/orderSystem');
+  const oxygen = patient.ordenes_disponibles.estudios.find(o => o.id === 'oxigenoterapia_resp')!;
+  const order = resolveCatalogOrder(oxygen);
+  assert.equal(order.matchedOrder?.id, 'oxigenoterapia_resp');
+  assert.equal(order.actionId,'oxygen_therapy');
+  assert.equal(evaluateCase(patient,[order.actionId!,order.actionId!]).passedCount,1);
+});

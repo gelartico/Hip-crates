@@ -1,15 +1,20 @@
 import type { Scenario } from '../data/drafts/topic04';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ChevronRight, CircleHelp, ClipboardList, FlaskConical, MessagesSquare, Send, Stethoscope } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ChevronRight, CircleHelp, ClipboardCheck, ClipboardList, FlaskConical, MessagesSquare, Send, Stethoscope } from 'lucide-react';
 import type { ChatMessage, ClinicalCase, NursingLogEntry, VitalSigns } from '../types/clinical';
-import { resolveHospitalOrder, type OrderResolution } from '../utils/orderSystem';
+import { resolveCatalogOrder, type OrderResolution } from '../utils/orderSystem';
 import { metrics, RecordLog, type Decision } from './Guardia';
 import { useKeyboard } from './useKeyboard';
 
-export const tabs = [
+const legacyTabs = [
   ['Hablar', MessagesSquare, 'Toca una pregunta o escribe la tuya.'],
   ['Explorar', Stethoscope, 'Elige qué parte del examen revisar.'],
   ['Ordenar', FlaskConical, 'Pide un estudio o indica una conducta.'],
+] as const;
+export const tabs = [
+  legacyTabs[0],legacyTabs[1],
+  ['Estudios', FlaskConical, 'Solicita un estudio y abre su resultado.'],
+  ['Decidir', ClipboardCheck, 'Elige y registra cada conducta antes de entregar.'],
 ] as const;
 export const questions = ['¿Desde cuándo tiene la fiebre?', '¿Cómo es la tos?', '¿Se le corre el dolor?'];
 const exams = {
@@ -19,7 +24,7 @@ const exams = {
 const labels: Record<string,string> = {
   rx_torax_pneumo:'Rx de tórax', hemograma_resp:'Hemograma', gasometria_resp:'Gasometría basal',
   oxigenoterapia_resp:'Oxígeno nasal · 2 L/min', antibiotico_resp:'Ceftriaxona + azitromicina IV',
-  antipiretico_resp:'Paracetamol · 1 g IV', alta_error_resp:'Alta sin estabilización',
+  antipiretico_resp:'Paracetamol · 1 g IV', alta_error_resp:'Alta a domicilio',
 };
 const hypotheses = ['Infección pulmonar','Obstrucción bronquial','Origen cardíaco','Origen vascular'];
 const plans = ['Dar soporte respiratorio','Tratar la infección','Controlar fiebre y dolor','Ampliar estudios','Dar el alta'];
@@ -41,6 +46,15 @@ export function Monitor({vitals, initial, intubated}: {intubated?:boolean; vital
 }
 
 export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send,examine,order,radiology,submit}:Props) {
+  const navigation = scene ? legacyTabs : tabs;
+  const [choice,setChoice] = useState('');
+  const [warning,setWarning] = useState(false);
+  const confirmation = useRef<HTMLDivElement>(null);
+  const treatments = useRef<HTMLElement>(null);
+  const returnToChoice = () => {
+    setWarning(false);
+    treatments.current?.scrollIntoView({block:'center'});
+  };
   const [tab, setTab] = useState(0);
   const [treatment, setTreatment] = useState(false);
   const [guide, setGuide] = useState(true);
@@ -58,6 +72,14 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
   const show = (l:NursingLogEntry) => {setSelected(l); setScreen('result')};
   const current = latestOrder ? tab === 2 : tab === (msg.isPhysicalExam ? 1 : 0);
   const choices = patient.ordenes_disponibles.estudios;
+  const registered = logs.filter(l => l.actionId);
+  const picked = choices.find(o => o.id === choice && o.actionId);
+  const apply = () => {
+    if (!picked || busy || registered.some(l => l.actionId === picked.actionId)) return;
+    order(resolveCatalogOrder(picked),labels[picked.id] || picked.titulo);
+    setChoice('');
+  };
+  const deliver = () => submit({hypothesis:hypothesis.trim(), plan:registered.map(l => l.orderText).join(' · ')});
   const required = scene && choices.find(o => o.id === scene.requiredStudy);
   const pending = required && !logs.some(l => l.orderId === required.id);
   const decided = scene && logs.some(l => choices.some(o => o.actionId && o.id === l.orderId));
@@ -65,7 +87,17 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
   const back = <button className="back" onClick={() => setScreen('play')}><ArrowLeft size={18}/> Volver al box</button>;
   useLayoutEffect(() => {
     window.scrollTo(0,0);
-  }, [screen,tab,last.id,msg.id]);
+  }, [screen,tab]);
+  useLayoutEffect(() => {
+    if (last.actionId && !scene) confirmation.current?.scrollIntoView({block:'center'});
+    else if (tab !== 3) window.scrollTo(0,0);
+  }, [last.id,msg.id]);
+  useLayoutEffect(() => {
+    if (choice) treatments.current?.scrollIntoView({block:'center'});
+  }, [choice]);
+  useLayoutEffect(() => {
+    if (warning) root.current?.querySelector<HTMLButtonElement>('.delivery-warning button')?.focus();
+  }, [warning]);
 
   return <main className="mission" ref={root}>
     {screen === 'play' ? <>
@@ -73,9 +105,10 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
         <img src="/hipocrates.svg" width="32" height="38" alt="Hipócrates"/>
         <button aria-label="Cómo jugar" onClick={() => setGuide(!guide)}><CircleHelp size={20}/></button>
         <button onClick={() => setScreen('record')}><ClipboardList size={17}/> Ficha y registro</button>
-        <button className="primary" disabled={busy} onClick={() => setScreen('solve')}>Resolver <ArrowRight size={16}/></button>
+        {scene ? <button className="primary" disabled={busy} onClick={() => setScreen('solve')}>Resolver <ArrowRight size={16}/></button>
+          : <button className="primary" aria-label="Ir a Decidir" onClick={() => {setTab(3); window.scrollTo(0,0)}}>Decidir <ArrowRight size={16}/></button>}
       </header>
-      <div className="play-area">
+      <div className={tab === 3 ? 'play-area deciding' : 'play-area'}>
         <section>
           <div className="arrival">
             <img alt="" width="78" height="86" src="/paciente.svg"/>
@@ -83,26 +116,70 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
               <p>{!scene && 'Ya está monitorizada.'} {patient.chiefComplaint}</p></div>
           </div>
           {monitor}
-          {(current || (messages.length === 1 && logs.length === 1)) && <div aria-live="polite" className="feedback" key={last.id+msg.id}>
+          {tab !== 3 && (current || (messages.length === 1 && logs.length === 1)) && <div aria-live="polite" className="feedback" key={last.id+msg.id}>
             {latestOrder ? study ?
               <button onClick={() => show(last)}><FlaskConical/><span><small>Resultado listo</small>{last.orderText}</span><ChevronRight/></button>
               : <><small>{last.orderText}</small><p>{last.responseText}</p><b>{last.changes}</b></>
-              : messages.length === 1 ? <><small>Tu misión</small><p>{scene ? scene.difficulty+' · '+scene.objective : 'Descubre por qué le falta el aire y decide cómo atenderla. Cuando tengas una hipótesis, toca Resolver.'}</p></>
+              : messages.length === 1 ? <><small>Tu misión</small><p>{scene ? scene.difficulty+' · '+scene.objective : 'Descubre por qué le falta el aire y decide cómo atenderla. Cuando tengas una hipótesis, toca Decidir.'}</p></>
               : <><small>{busy ? 'Escuchando…' : msg.isPhysicalExam ? 'Exploración de ingreso' : msg.type === 'treatment' ? 'Conducta' : scene?.speaker || 'Paciente'}</small>
                 <p>{msg.text.replaceAll('*','')}</p><b>{msg.changes}</b></>}
           </div>}
         </section>
-        <section className="choices">
-          {guide && <div className="hint"><span>{tabs[tab][2]}</span><button onClick={() => setGuide(false)}>Saltar</button></div>}
+        {tab === 3 ? <section className="decision-panel">
+          <h2>Diagnóstico y conducta</h2>
+          <section>
+            <small>01 · Qué sospechas</small>
+            <div className="picks">{hypotheses.map(h =>
+              <button key={h} aria-pressed={hypothesis===h} onClick={() => setHypothesis(h)}>{h}</button>)}</div>
+            <input aria-label="Hipótesis" value={hypothesis} placeholder="O escribe tu hipótesis…" onChange={e => setHypothesis(e.target.value)}/>
+            <p>La hipótesis no se califica.</p>
+          </section>
+          <section ref={treatments}>
+            <small>02 · Qué vas a hacer</small>
+            <p>Elige y registra para aplicar. El coste de eficiencia no resta puntaje clínico.</p>
+            {choices.filter(o => o.actionId).map(o => {
+              const done = registered.some(l => l.actionId === o.actionId);
+              return <button key={o.id} className="treatment" disabled={done || busy} aria-pressed={choice===o.id}
+                onClick={() => setChoice(choice===o.id ? '' : o.id)}>
+                {labels[o.id] || o.titulo}
+                <span>{done ? 'Registrada' : o.tiempo_espera_min+' min · '+(o.costo_puntos ? '−'+o.costo_puntos : '0')}</span>
+              </button>;
+            })}
+            <button className="primary" disabled={!picked || busy} onClick={apply}>Registrar conducta</button>
+            {last.actionId && !picked && <div className="feedback" role="status" ref={confirmation}>
+              <small>Conducta registrada</small><strong>{last.orderText}</strong>
+              <p>{last.responseText}</p><b>{last.changes}</b>
+            </div>}
+          </section>
+          <section className="submission">
+            <small>03 · Revisar y entregar</small>
+            <p><b>Hipótesis</b> · {hypothesis.trim() || 'Pendiente'}</p>
+            <b>Conductas registradas</b>
+            {registered.length ? <ul>{registered.map(l =>
+              <li key={l.id}>{l.timestamp} · {l.orderText}</li>)}</ul> : <p>Ninguna</p>}
+            {picked && <p>La selección pendiente no se aplicará al entregar.</p>}
+            {!hypothesis.trim() && <p>Elige o escribe una hipótesis para entregar.</p>}
+            <button className="primary" disabled={busy || !hypothesis.trim()}
+              onClick={() => registered.length ? deliver() : setWarning(true)}>Confirmar entrega</button>
+          </section>
+          {warning && <dialog ref={el => {if (el && !el.open) el.showModal()}} className="delivery-warning"
+            aria-labelledby="warning-title" onCancel={() => setWarning(false)}>
+            <h2 id="warning-title">No registraste ninguna conducta</h2>
+            <p>Si entregas ahora, no se acreditará ningún criterio de conducta.</p>
+            <button className="primary" onClick={returnToChoice}>Volver a decidir</button>
+            <button onClick={deliver}>Entregar igual</button>
+          </dialog>}
+        </section> : <section className="choices">
+          {guide && <div className="hint"><span>{navigation[tab][2]}</span><button onClick={() => setGuide(false)}>Saltar</button></div>}
           {tab === 0 && (scene?.interview.map(([q]) => q) || questions).map(q => <button key={q} disabled={busy} onClick={() => send(q)}>
             {q}<ChevronRight size={17}/></button>)}
           {tab === 1 && <div className="exams">{(Object.keys(exams) as (keyof typeof exams)[]).filter(k => !scene || patient.physicalExam[k] !== 'Sin datos en el pase.').map(k =>
             <button key={k} disabled={busy} onClick={() => examine(exams[k],patient.physicalExam[k])}>{exams[k]}</button>)}</div>}
           {tab === 2 && <>
-            <div className="order-kind">
+            {scene && <div className="order-kind">
               <button aria-pressed={!treatment} onClick={() => setTreatment(false)}>Estudios</button>
               <button aria-pressed={treatment} onClick={() => setTreatment(true)}>Conductas</button>
-            </div>
+            </div>}
             <p>{scene ? treatment ? pending ? 'Antes de decidir, consulta en Estudios · '+required.titulo
               : decided ? 'Decisión registrada. Puedes revisarla en la ficha.' : 'Elige una sola conducta para este intento.'
               : 'Toca para consultar el informe.' : 'Minutos y coste de eficiencia. No restan puntaje clínico.'}</p>
@@ -111,14 +188,14 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
                 const existing = logs.find(l => l.orderId === o.id);
                 const title = labels[o.id] || o.titulo;
                 return <button key={o.id} disabled={busy || !!(scene && treatment && (pending || (decided && !existing)))} onClick={() => existing ? show(existing)
-                  : order(resolveHospitalOrder(o.keywords[0],patient),title)}>
+                  : order(resolveCatalogOrder(o),title)}>
                   {title}<span>{existing ? treatment ? 'Registrada' : 'Resultado listo'
                     : scene ? '' : o.tiempo_espera_min+' min · '+(o.costo_puntos ? '−'+o.costo_puntos : '0')}</span>
                 </button>;
               })}
             </div>
           </>}
-        </section>
+        </section>}
       </div>
       <div className="controls input-dock">
         {tab === 0 && <form onSubmit={e => {
@@ -129,7 +206,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
             onChange={e => setDraft(e.target.value)} enterKeyHint="send"/>
           <button type="submit" aria-label="Preguntar" disabled={busy || !draft.trim()}><Send size={20}/></button>
         </form>}
-        <nav>{tabs.map(([title,Icon],i) => <button key={title} aria-pressed={tab===i} onClick={() => setTab(i)}>
+        <nav>{navigation.map(([title,Icon],i) => <button key={title} aria-pressed={tab===i} onClick={() => setTab(i)}>
           <Icon size={21}/>{title}</button>)}</nav>
       </div>
     </> : <div className="subpage">
@@ -155,7 +232,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
         {selected.imageType === 'xray' && <button className="primary" onClick={radiology}>Ver radiografía</button>}
         {!scene && <p>{selected.waitTimeMin} min simulados · Coste de eficiencia {selected.cost}</p>}
       </>}
-      {screen === 'solve' && <>
+      {scene && screen === 'solve' && <>
         <h1>¿Qué sospechas y cuál es tu siguiente paso?</h1>
         <p>Elige o escribe. El plan no se ejecuta. Solo se puntúan las conductas ya realizadas.</p>
         {[{title:'Hipótesis',items:scene?.hypotheses || hypotheses,value:hypothesis,set:setHypothesis},

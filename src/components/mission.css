@@ -165,3 +165,24 @@
   .practice .coach {font-size:14px}
   .practice .controls>button {font-size:14px}
 }
+
+.game .deciding {align-items:start;margin-top:0}
+.deciding .arrival {display:none}
+.decision-panel h2 {margin:0 0 16px}
+.decision-panel section {padding:16px 0;border-top:1px solid var(--rule)}
+.decision-panel p,.delivery-warning p {margin:10px 0;color:var(--muted)}
+.decision-panel .treatment {width:100%;min-height:52px;border:1px solid var(--rule);text-align:left;padding:10px 12px;justify-content:space-between;margin:9px 0}
+.treatment span {font-size:12px;flex:none}
+.decision-panel .primary {margin-top:14px}
+.decision-panel .feedback {scroll-margin:12px}
+.submission ul {margin:8px 0}
+.submission li {padding:6px 0}
+.delivery-warning {margin:auto;background:var(--paper);color:var(--ink);width:min(420px,92vw);padding:22px;border-radius:16px}
+.delivery-warning::backdrop {background:#102923ba}
+.delivery-warning button {width:100%;margin-top:10px}
+.report .grade {margin-top:14px;justify-content:space-between}
+.report .grade strong {font-size:21px}
+@media(max-width:365px) {
+  .controls nav button {font-size:12px}
+  .decision-panel .treatment {font-size:14px}
+}

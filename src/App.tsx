@@ -307,7 +307,8 @@ export default function App() {
       }
 
       if (result.selectedCaseId) {
-        const nextCase = casesList.find((c) => c.id === result.selectedCaseId);
+        const selectedId = result.selectedCaseId;
+        const nextCase = casesList.find((c) => c.id === selectedId);
         if (nextCase) {
           speaker = nextCase;
           changeCase(nextCase.id);
@@ -321,6 +322,12 @@ export default function App() {
         }
       }
 
+      // Student interview text cannot administer treatment or affect the monitor.
+      if (guard && !scene && !result.selectedCaseId) {
+        result = {reply: result.actionDetected
+          ? 'Para aplicar una conducta, selecciónala en Decidir y toca Registrar conducta.'
+          : result.reply};
+      }
       if (result.vitalUpdates) {
         setVitals((prev) => ({
           ...prev,
@@ -365,6 +372,7 @@ export default function App() {
   // Validates order against JSON, updates cost and wait time
   // ========================================================
   const handleOrderProcessed = (resolution: OrderResolution, orderText: string) => {
+    if (guard && resolution.actionId && nursingLogs.some(l => l.actionId === resolution.actionId)) return;
     // 1. Deduct efficiency points
     setEfficiencyPoints((pts) => Math.max(0, pts - resolution.cost));
 
@@ -391,7 +399,9 @@ export default function App() {
       afterMessages: patientMessages.length,
       orderText,
       orderId: resolution.matchedOrder?.id,
-      responseText: guard && resolution.actionId === 'antibiotic_therapy'
+      actionId: resolution.actionId,
+      responseText: guard && !scene && resolution.tipo === 'rechazado' ? 'Se registró la decisión de alta.'
+        : guard && resolution.actionId === 'antibiotic_therapy'
         ? resolution.responseText.replace(' cubriendo Streptococcus pneumoniae y atípicos', '')
         : resolution.responseText,
       cost: resolution.cost,
@@ -515,6 +525,7 @@ export default function App() {
     }
   };
 
+  const recorded = scene ? administeredActions : nursingLogs.flatMap(l => l.actionId ? [l.actionId] : []);
   if (import.meta.env.TEACHER_BUILD && route === '04') return <Teacher bank={bank}/>;
 
   return (
@@ -525,9 +536,9 @@ export default function App() {
           handleResetCase();
           setPhase('attend');
         }} />}
-      {guard && phase === 'review' && decision && <Review scene={scene} vitals={vitals} decision={decision} patient={activeCase} actions={administeredActions}
+      {guard && phase === 'review' && decision && <Review scene={scene} vitals={vitals} decision={decision} patient={activeCase} actions={recorded}
         logs={nursingLogs} messages={patientMessages} previous={previous} retry={() => {
-          setPrevious({decision, actions: administeredActions, orders: nursingLogs.slice(1).map(l => l.orderText)});
+          setPrevious({decision, actions: recorded, orders: nursingLogs.slice(1).map(l => l.orderText)});
           handleResetCase();
           setPhase('attend');
         }}/>}

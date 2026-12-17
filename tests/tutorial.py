@@ -4,8 +4,8 @@ from playwright.sync_api import expect, sync_playwright
 
 STEPS = [
     'Hablar','¿Desde cuándo tiene la fiebre?', 'Explorar', 'Piel',
-    'Ordenar','Hemograma','Resultado listo','Resolver',
-    'Causa por determinar','Ampliar estudios','Confirmar entrega'
+    'Estudios','Hemograma','Resultado listo','Decidir',
+    'Causa por determinar','Medida de práctica','Registrar conducta','Verificar · Medida de práctica','Confirmar entrega'
 ]
 
 def button(p, label):
@@ -27,11 +27,13 @@ def practice(p, abandon=False, shots=False):
         expect(p.locator('.practice button:enabled')).to_have_count(1)
         expect(p.locator('.coach small')).to_have_text(f'Paso {index+1} de {len(STEPS)}')
         expect(p.locator('.practice')).not_to_contain_text('Saltar')
+        if name == 'Verificar · Medida de práctica':
+            expect(p.locator('.practice-plan')).to_contain_text('Conducta registrada')
         if name == 'Explorar':
             expect(p.locator('.feedback')).to_contain_text('48 horas')
-        if name == 'Ordenar':
+        if name == 'Estudios':
             expect(p.locator('.feedback')).to_contain_text('Piel caliente')
-        if name == 'Resolver':
+        if name == 'Decidir':
             expect(p.locator('.feedback')).to_contain_text('16,800')
         p.locator('.practice button:disabled').evaluate_all('els => els.forEach(el => el.click())')
         expect(target).to_be_enabled()

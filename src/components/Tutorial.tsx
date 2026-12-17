@@ -9,12 +9,14 @@ const steps = [
   ['ask', 'Pregunta cuándo empezó la fiebre.'],
   ['Explorar', 'Toca Explorar para examinar.'],
   ['skin', 'Revisa la piel de la paciente.'],
-  ['Ordenar', 'Toca Ordenar para pedir estudios.'],
+  ['Estudios', 'Toca Estudios para pedir un análisis.'],
   ['order', 'Solicita el hemograma.'],
   ['open', 'Abre el resultado del hemograma.'],
-  ['solve', 'Toca Resolver para preparar la entrega.'],
+  ['Decidir', 'Toca Decidir para preparar la entrega.'],
   ['hypothesis', 'Elige la hipótesis de práctica.'],
-  ['plan', 'Elige el siguiente paso.'],
+  ['choose', 'Selecciona la conducta de ejemplo.'],
+  ['register', 'Toca Registrar conducta para aplicarla.'],
+  ['verify', 'Verifica la conducta en el resumen.'],
   ['deliver', 'Confirma tu entrega de práctica.'],
 ] as const;
 type Action = typeof steps[number][0];
@@ -27,8 +29,9 @@ export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:()=>void
   const [finding,setFinding] = useState('');
   const [report,setReport] = useState('');
   const [hypothesis,setHypothesis] = useState('');
-  const [plan,setPlan] = useState('');
-  const solving = ['hypothesis','plan','deliver'].includes(action);
+  const [choice,setChoice] = useState('');
+  const [record,setRecord] = useState('');
+  const solving = ['hypothesis','choose','register','verify','deliver'].includes(action);
 
   useLayoutEffect(() => {
     const target = root.current?.querySelector<HTMLButtonElement>('button:enabled');
@@ -49,7 +52,8 @@ export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:()=>void
           case 'skin': setFinding(patient.physicalExam.skin.replaceAll('*','')); break;
           case 'order': setReport(patient.complementaryStudies.hemogram.replaceAll('*','')); break;
           case 'hypothesis': setHypothesis('Causa por determinar'); break;
-          case 'plan': setPlan('Ampliar estudios'); break;
+          case 'choose': setChoice('Medida de práctica'); break;
+          case 'register': setRecord(choice); break;
           case 'deliver': finish(); return;
         }
         setIndex(index+1);
@@ -63,7 +67,7 @@ export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:()=>void
     <header>
       <img src="/hipocrates.svg" alt="" width="29" height="34"/>
       <span>Práctica · Sin puntaje</span>
-      {!solving && <button className="primary" {...control('solve')}>Resolver <ArrowRight size={16}/></button>}
+
     </header>
     <div className="coach" id="practice-step" aria-live="polite" aria-atomic="true">
       <small>Paso {index+1} de {steps.length}</small>
@@ -72,13 +76,20 @@ export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:()=>void
       <strong>{hint}</strong>
     </div>
     {solving ? <section className="practice-plan">
-      <h2>¿Qué sospechas y cuál es tu siguiente paso?</h2>
-      <p>Ensaya la entrega con estas opciones de ejemplo.</p>
-      <small>Hipótesis</small>
-      <button {...control('hypothesis')}>{hypothesis || 'Causa por determinar'} {hypothesis && <Check/>}</button>
-      <small>Siguiente paso</small>
-      <button {...control('plan')}>{plan || 'Ampliar estudios'} {plan && <Check/>}</button>
-      <button className="primary" {...control('deliver')}>Confirmar entrega <ArrowRight size={18}/></button>
+      {!record ? <>
+        <small>01 · Qué sospechas</small>
+        <button {...control('hypothesis')}>{hypothesis || 'Causa por determinar'} {hypothesis && <Check/>}</button>
+        <small>02 · Qué vas a hacer</small>
+        <button {...control('choose')}>Medida de práctica {choice && <Check/>}</button>
+        <p>Elegir no aplica la conducta. Debes registrarla.</p>
+        <button {...control('register')}>Registrar conducta</button>
+      </> : <>
+        <small>Conducta registrada</small>
+        <h2>03 · Revisar y entregar</h2>
+        <p>Hipótesis · {hypothesis}</p>
+        <button {...control('verify')}>Verificar · {record} {action === 'deliver' && <Check/>}</button>
+        <button className="primary" {...control('deliver')}>Confirmar entrega <ArrowRight size={18}/></button>
+      </>}
     </section> : <>
       <article aria-live="polite">
         <div className="arrival">

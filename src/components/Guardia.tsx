@@ -63,7 +63,15 @@ export function Review({scene,patient, actions, messages, logs, previous, retry,
     : evaluateCase(patient, ids).passedCount ? 'acertada' : 'no acertada';
   return <main className="report">
     <small>{scene?.setting || 'Guardia 01'} · Entrega</small>
-    <h1>Desenlace</h1>
+    <h1>{!scene && !actions.length ? 'Sin conductas registradas' : 'Desenlace'}</h1>
+    {!scene && <>
+      <div className="grade"><b>{passedCount} de {criteria.length} criterios de conducta</b><strong>{scorePercent}%</strong></div>
+      {before && <p>Intento anterior: {before.scorePercent}%</p>}
+      <section><small>Hipótesis · No se califica</small><p>{decision.hypothesis}</p>
+        {!!actions.length && <><small>Conductas registradas</small>
+          {logs.filter(l => l.actionId).map(l => <p key={l.id}>{l.timestamp} · {l.orderText}</p>)}</>}
+      </section>
+    </>}
     <h2>{patient.targetDiagnosis}</h2>
     <p className="status">{scene?.outcome || delta || 'Sin cambios registrados en los signos vitales.'}</p>
     {patient.contraindicatedActions.filter(a => actions.includes(a.id)).map(a =>
@@ -76,23 +84,22 @@ export function Review({scene,patient, actions, messages, logs, previous, retry,
       {previous && <p>Decisión anterior · {verdict(previous.actions)}</p>}
       <a href={'?revision=04#'+patient.id}>Ficha y checklist docente</a>
     </section> : [true,false].map(done => {
-      const item = criteria.find(c => c.passed === done);
+      const items = criteria.filter(c => c.passed === done);
       return <section key={String(done)}>
-        <small>{done ? 'Buena decisión' : 'Omisión'}</small>
-        {item ? <><h3>{item.label}</h3><p>{rationale(item.label)}</p></>
-          : <p>{done ? 'Sin criterios cumplidos.' : 'No quedan criterios pendientes.'}</p>}
+        <small>{done ? 'Criterios cumplidos' : 'Criterios pendientes'}</small>
+        {items.map(item => <div key={item.label}><h3>{item.label}</h3><p>{rationale(item.label)}</p></div>)}
+        {!items.length && <p>{done ? 'Sin criterios cumplidos.' : 'No quedan criterios pendientes.'}</p>}
       </section>;
     })}
-    <section><small>Tu entrega · Sin puntaje</small><p>{decision.hypothesis} → {decision.plan}</p>
+    {(scene || previous) && <section>{scene && <><small>Tu entrega · Sin puntaje</small><p>{decision.hypothesis} → {decision.plan}</p></>}
       {previous && <>
         <p><b>Antes</b> · {previous.decision?.hypothesis} → {previous.decision?.plan}</p>
         <p><b>Órdenes anteriores</b> · {previous.orders.join(' → ') || 'Ninguna'}</p>
         <p><b>Esta vez</b> · {logs.slice(1).map(l => l.orderText).join(' → ') || 'Ninguna'}</p>
       </>}
-    </section>
+    </section>}
     {scene && <small>Rúbrica provisional · Revisión clínica pendiente</small>}
-    {!scene && <><div className="grade"><strong>{scorePercent}%</strong> {passedCount} de {criteria.length} criterios clínicos</div>
-    {before && <p>Intento anterior: {before.scorePercent}%</p>}</>}
+
     <details><summary>Rúbrica completa</summary>
       {criteria.map(({passed,label},i) => <section key={label}>
         {passed ? <Check/> : <Minus/>}<b>{passed ? 'Cumplido' : 'Pendiente'}</b>
