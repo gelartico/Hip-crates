@@ -18,7 +18,7 @@ export function changes(before: VitalSigns, updates?: Partial<VitalSigns>) {
     .map(k => metrics[k]+' '+before[k]+' → '+updates![k]).join(' · ');
 }
 
-export function Reception({start, modules, setting}: {setting?:string; start: () => void; modules: () => void}) {
+export function Reception({start}: {start: () => void}) {
   return <main className="cover">
     <section>
       <img width="96" height="112" src="/hipocrates.svg" alt=""/>
@@ -27,9 +27,8 @@ export function Reception({start, modules, setting}: {setting?:string; start: ()
     </section>
     <img className="scene" alt="" src="/guardia.svg" width="460" height="268"/>
     <footer>
-      <small>{setting ? 'Borrador · '+setting : 'Guardia 01 · Urgencias'}</small>
+      <small>Simulador clínico</small>
       <button className="primary" onClick={start}>Jugar guardia <ArrowRight/></button>
-      {!setting && <details><summary>Más opciones</summary><button onClick={modules}>Otros módulos</button></details>}
     </footer>
   </main>;
 }
@@ -59,6 +58,9 @@ export function Review({scene,patient, actions, messages, logs, previous, retry,
   const notes = patient.debriefNotes;
   const rationale = (label: string) => patient.expectedActions.find(a => a.name === label)?.rationale?.trim() || pending;
   const delta = changes(patient.initialVitals, vitals);
+  const picked = (ids:string[]) => patient.ordenes_disponibles.estudios.find(o => o.actionId && ids.includes(o.actionId));
+  const verdict = (ids:string[]) => !picked(ids) ? 'sin responder'
+    : evaluateCase(patient, ids).passedCount ? 'acertada' : 'no acertada';
   return <main className="report">
     <small>{scene?.setting || 'Guardia 01'} · Entrega</small>
     <h1>Desenlace</h1>
@@ -66,7 +68,14 @@ export function Review({scene,patient, actions, messages, logs, previous, retry,
     <p className="status">{scene?.outcome || delta || 'Sin cambios registrados en los signos vitales.'}</p>
     {patient.contraindicatedActions.filter(a => actions.includes(a.id)).map(a =>
       <section key={a.id}><h3>{a.name}</h3><p>{a.harmRationale || pending}</p></section>)}
-    {[true,false].map(done => {
+    {scene ? <section className="verdict" data-score={scorePercent}>
+      <h2>Decisión clave: {verdict(actions)}</h2>
+      <p>{picked(actions)?.titulo || 'No registraste una conducta en Ordenar.'}</p>
+      <p><b>Criterio provisional</b> · {criteria[0].label}</p>
+      <p>{rationale(criteria[0].label)}</p>
+      {previous && <p>Decisión anterior · {verdict(previous.actions)}</p>}
+      <a href={'?revision=04#'+patient.id}>Ficha y checklist docente</a>
+    </section> : [true,false].map(done => {
       const item = criteria.find(c => c.passed === done);
       return <section key={String(done)}>
         <small>{done ? 'Buena decisión' : 'Omisión'}</small>
@@ -82,8 +91,8 @@ export function Review({scene,patient, actions, messages, logs, previous, retry,
       </>}
     </section>
     {scene && <small>Rúbrica provisional · Revisión clínica pendiente</small>}
-    <div className="grade"><strong>{scorePercent}%</strong> {passedCount} de {criteria.length} criterios clínicos</div>
-    {before && <p>Intento anterior: {before.scorePercent}%</p>}
+    {!scene && <><div className="grade"><strong>{scorePercent}%</strong> {passedCount} de {criteria.length} criterios clínicos</div>
+    {before && <p>Intento anterior: {before.scorePercent}%</p>}</>}
     <details><summary>Rúbrica completa</summary>
       {criteria.map(({passed,label},i) => <section key={label}>
         {passed ? <Check/> : <Minus/>}<b>{passed ? 'Cumplido' : 'Pendiente'}</b>

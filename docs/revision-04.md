@@ -4,7 +4,9 @@
 
 ## Cómo revisar sin publicar
 
-Ejecutar `npm run dev` y abrir las rutas indicadas en el servidor local. Para reproducir las seis partidas automatizadas, ejecutar `npm run build -- --mode revision`, servir ese build con `NODE_ENV=production npm start` y ejecutar `python3 tests/topic04.py` con Playwright y WebKit. Después, `npm run build` genera el juego habitual sin los datos de borradores. Las rutas de revisión no activan casos en esa compilación.
+En la vista previa protegida de esta rama, abrir `/?revision=04`. Se necesita acceso previo en Vercel. El panel contiene los tres accesos directos y las fichas imprimibles. Los enlaces de revisión abren Recibir paciente. La raíz muestra el recorrido estudiantil con una sola guardia habilitada. Los controles del checklist no guardan ni publican decisiones.
+
+Para reproducir las nueve partidas automatizadas localmente, ejecutar `npm run build -- --mode revision`, servir ese build con `NODE_ENV=production npm start` y ejecutar `python3 tests/topic04.py` con Playwright y WebKit. En Vercel solo se incluye el banco si el entorno es preview y la rama es borrador/banco-respiratorio-04. La compilación normal excluye tanto el panel como los datos de revisión.
 
 La selección es explícita y queda fuera del catálogo. El modo de revisión usa el formato ClinicalCase, el catálogo de órdenes y evaluateCase. Las preguntas libres se resuelven localmente con los datos del pase, sin enviar borradores a Gemini. Si falta información, se indica. Los estudios muestran informes ya disponibles. Ninguna orden de revisión simula tiempos, costes, dosis, daños ni cambios de constantes.
 
@@ -53,6 +55,6 @@ Paciente ficticia de 61 años con fiebre y secreciones por el tubo. Enfermería 
 
 ## Límites para la revisión
 
-Cada intento permite una elección excluyente tras consultar el informe de referencia. Esto es una regla didáctica, sin implicar que deba retrasarse un tratamiento. El porcentaje refleja únicamente esa decisión, no competencia global. Sin decisión, la nota es cero. Consultar un estudio, escribir una hipótesis y declarar un plan no añaden puntos. El desenlace es una síntesis diagnóstica. No se adjudica curación, deterioro o muerte.
+Cada intento permite una elección excluyente tras consultar el informe de referencia. Esto es una regla didáctica, sin implicar que deba retrasarse un tratamiento. El cierre muestra decisión acertada, no acertada o sin responder. El motor conserva el porcentaje técnico en data-score de la decisión y distingue la ausencia de respuesta mediante el registro de acciones. Consultar un estudio, escribir una hipótesis y declarar un plan no añaden puntos. El desenlace es una síntesis diagnóstica. No se adjudica curación, deterioro o muerte.
 
 Pendientes de revisión y excluidos de las decisiones calificadas: datos pronósticos dudosos (M 59), intervalo de ceftriaxona (M 66), unidad del valle de vancomicina (M 105), fragmento incompleto (M 108) y discrepancia sobre anaerobios (A §§ 6.3 y 7.6, M 111). Las diapositivas 112–116 no aportan texto al apunte. Confirmar la adecuación de los umbrales y la epidemiología local antes de integrar.

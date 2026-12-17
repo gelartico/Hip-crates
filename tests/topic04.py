@@ -21,8 +21,9 @@ def play(browser, profile, number, data, correct):
         p.get_by_role('button',name=name,exact=True).first.click()
         check()
     question,reply,study,report,answer,diagnosis = data
-    expect(p.locator('.cover small')).to_contain_text('Borrador')
-    click('Jugar guardia')
+    expect(p.locator('.launch')).to_contain_text('Borrador')
+    check()
+    click('Atender')
     click('Saltar')
     click(question)
     expect(p.locator('.feedback')).to_contain_text(reply)
@@ -41,8 +42,9 @@ def play(browser, profile, number, data, correct):
     click('Volver al box')
     click('Conductas')
     choice = buttons.filter(has_text=answer) if correct else buttons.filter(has_not_text=answer)
-    choice.click()
-    expect(p.locator('.choices button:disabled')).to_have_count(1)
+    if correct is not None:
+        choice.click()
+        expect(p.locator('.choices button:disabled')).to_have_count(1)
     click('Ficha y registro')
     expect(p.locator('.logbook')).to_contain_text(reply)
     expect(p.locator('.logbook')).to_contain_text(report)
@@ -53,8 +55,11 @@ def play(browser, profile, number, data, correct):
     p.locator('.picks').last.locator('button').first.click()
     check()
     p.get_by_text('Confirmar entrega').click()
-    expect(p.locator('.report h2')).to_contain_text(diagnosis)
-    expect(p.locator('.grade strong')).to_have_text('100%' if correct else '0%')
+    expect(p.locator('.report > h2')).to_contain_text(diagnosis)
+    status = {True:'acertada', False:'no acertada', None:'sin responder'}[correct]
+    expect(p.locator('.verdict h2')).to_have_text('Decisión clave: '+status)
+    expect(p.locator('.verdict')).to_have_attribute('data-score','100' if correct else '0')
+    expect(p.locator('.report')).not_to_contain_text(re.compile(r'(?:100|0) ?%'))
     p.get_by_text('Rúbrica completa').click()
     expect(p.locator('.report')).to_contain_text('Tema 04')
     check_end(p,'.report button',long=True)
@@ -66,7 +71,11 @@ def play(browser, profile, number, data, correct):
 
 with sync_playwright() as pw:
     browser = pw.webkit.launch(executable_path=os.getenv('WEBKIT_EXECUTABLE'))
+    index = browser.new_page(**pw.devices['iPhone 13'])
+    index.goto(os.getenv('BASE_URL','http://localhost:3000') + '/?revision=04')
+    expect(index.locator('nav a')).to_have_count(3)
+    check_end(index,'.teacher section:last-child p:last-child', long=True)
     for n,case in enumerate(cases,1):
-        for correct in (True,False):
+        for correct in (True,False,None):
             play(browser,pw.devices['iPhone 13'],n,case,correct)
     browser.close()

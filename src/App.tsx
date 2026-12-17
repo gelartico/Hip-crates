@@ -3,8 +3,10 @@ import React, { useRef, useState } from 'react';
 import { CLINICAL_CASES } from './data/cases';
 import { VitalSigns, ClinicalStage, ChatMessage, NursingLogEntry, ClinicalCase } from './types/clinical';
 import { Header } from './components/Navigation/Header';
-import { changes, type Decision, Reception, Review, respiratoryId, type Attempt } from './components/Guardia';
+import { changes, type Decision, Review, respiratoryId, type Attempt } from './components/Guardia';
 import { topic04, interviewAnswer } from './data/drafts/topic04';
+import { Launch } from './components/Launch';
+import { Teacher } from './components/Teacher';
 import { Mission } from './components/Mission';
 import { Station } from './components/Station';
 import { EcgViewer } from './components/EcgViewer';
@@ -33,10 +35,10 @@ Por favor, selecciona el módulo o especialidad que deseas practicar hoy:
 *Escribe el número o el nombre del módulo para comenzar el caso.*`;
 
 // The clinical review bank is absent from normal release builds.
-const review = (import.meta.env.DEV || import.meta.env.MODE === 'revision')
-  ? topic04(CLINICAL_CASES.find(c => c.id === respiratoryId)!).find((_, i) =>
-      new URLSearchParams(location.search).get('revision') === '04-' + (i+1))
-  : undefined;
+const route = import.meta.env.TEACHER_BUILD ? new URLSearchParams(location.search).get('revision') : null;
+const bank = import.meta.env.TEACHER_BUILD && route
+  ? topic04(CLINICAL_CASES.find(c => c.id === respiratoryId)!) : [];
+const review = bank.find((_, i) => route === '04-' + (i+1));
 const scene = review?.scene;
 
 export default function App() {
@@ -247,7 +249,7 @@ export default function App() {
       ]);
       return;
     }
-    if (/^(?:m[oó]dulo )?(?:[1-5](?:️⃣)?|respiratorio|cardio|neuro|digestivo|hip[oó]crates elige|aleatorio|sorpresa)$/i.test(text.trim()) && !canLeave()) return;
+    if (!guard && /^(?:m[oó]dulo )?(?:[1-5](?:️⃣)?|respiratorio|cardio|neuro|digestivo|hip[oó]crates elige|aleatorio|sorpresa)$/i.test(text.trim()) && !canLeave()) return;
 
     const requestSession = session.current;
     const studentMessage: ChatMessage = {
@@ -296,6 +298,9 @@ export default function App() {
       }
 
       if (requestSession !== session.current) return;
+      if (guard && (result.selectedCaseId || result.isWelcomeStage)) {
+        result = {reply:'La guardia sigue activa. Pregúntame por mis síntomas.'};
+      }
       let speaker = activeCase;
       if (result.isWelcomeStage) {
         setIsWelcomeModalOpen(true);
@@ -510,10 +515,12 @@ export default function App() {
     }
   };
 
+  if (import.meta.env.TEACHER_BUILD && route === '04') return <Teacher bank={bank}/>;
+
   return (
     <div className="simulator bg-slate-950 text-slate-100 font-sans">
       <div className={guard ? "station-frame game" : "station-frame"}>
-      {guard && phase === 'receive' && <Reception setting={scene?.setting} modules={() => setIsWelcomeModalOpen(true)}
+      {guard && phase === 'receive' && <Launch scene={scene} patient={activeCase}
         start={() => {
           handleResetCase();
           setPhase('attend');

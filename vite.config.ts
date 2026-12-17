@@ -3,8 +3,13 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
+  const teacherBuild = process.env.VERCEL
+    ? process.env.VERCEL_ENV === 'preview' &&
+      process.env.VERCEL_GIT_COMMIT_REF === 'borrador/banco-respiratorio-04'
+    : mode === 'revision' || mode === 'development';
   return {
+    define: {'import.meta.env.TEACHER_BUILD': JSON.stringify(teacherBuild)},
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

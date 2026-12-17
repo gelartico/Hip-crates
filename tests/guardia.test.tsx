@@ -13,7 +13,7 @@ const patient = CLINICAL_CASES.find(c => c.id === respiratoryId)!;
 const noop = () => {};
 
 test('El diagnóstico queda fuera de la recepción, los catálogos y la radiografía', () => {
-  const reception = render(<Reception start={noop} modules={noop}/>);
+  const reception = render(<Reception start={noop}/>);
   assert.ok(reception.includes("Jugar guardia"));
   const xray = render(<RadiologyViewerModal clinicalCase={patient} onClose={noop}/>);
   const catalogs = (['estudios', 'tratamiento'] as const).map(tab =>
