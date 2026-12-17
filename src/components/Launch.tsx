@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from 'react';
-import { Tutorial } from './Tutorial';
-import { LockKeyhole, RotateCcw, GraduationCap, ArrowLeft, ArrowRight, Brain, ChevronRight, HeartPulse, Hospital, Layers, Shuffle, Stethoscope, Wind } from 'lucide-react';
+import { Tutorial, type TutorialChoice } from './Tutorial';
+import { RotateCcw, GraduationCap, ArrowLeft, ArrowRight, Brain, ChevronRight, HeartPulse, Hospital, Layers, Shuffle, Stethoscope, Wind } from 'lucide-react';
 import type { ClinicalCase } from '../types/clinical';
 import type { Scenario } from '../data/drafts/topic04';
 import { Reception, respiratoryId } from './Guardia';
@@ -18,35 +18,39 @@ const enabled = [
 
 const completionKey = 'hipocrates.tutorial.v1';
 
-function completedHere() {
-  try { return localStorage.getItem(completionKey) === 'complete'; }
-  catch { return false; }
+function savedChoice(): TutorialChoice | null {
+  try {
+    const value = localStorage.getItem(completionKey);
+    return value === 'complete' || value === 'skipped' ? value : null;
+  } catch { return null; }
 }
 
 export function Launch({patient, scene, start}: {
   patient:ClinicalCase; scene?:Scenario; start:()=>void;
 }) {
-  const [completed,setCompleted] = useState(completedHere);
-  const [notice,setNotice] = useState('');
+  const [choice,setChoice] = useState(savedChoice);
   const [storageFailed,setStorageFailed] = useState(false);
   const [page,setPage] = useState<'home'|'tutorial'|'select'|'systems'|'cases'|'intake'>(scene ? 'intake' : 'home');
   const [system,setSystem] = useState('');
   const [selected,setSelected] = useState<typeof enabled[number]>();
   const choose = (item:typeof enabled[number]) => {
-    if (!completed) return;
+    if (!choice) remember('skipped');
     setSelected(item);
     setPage('intake');
   };
   useLayoutEffect(() => { window.scrollTo(0,0); },[page]);
-  if (page === 'tutorial') return <Tutorial patient={patient} finish={() => {
-    if (!completed) {
-      try { localStorage.setItem(completionKey, 'complete'); }
-      catch { setStorageFailed(true); }
-      setCompleted(true);
-    }
-    setNotice(completed ? '¡Práctica completada!' : '¡Guardias desbloqueadas!');
+  function remember(value:TutorialChoice) {
+    // Leaving a voluntary replay doesn't undo an earlier completion.
+    if (choice === 'complete') return;
+    try { localStorage.setItem(completionKey,value); }
+    catch { setStorageFailed(true); }
+    setChoice(value);
+  }
+  function finish(value:TutorialChoice) {
+    remember(value);
     setPage('select');
-  }}/>;
+  }
+  if (page === 'tutorial') return <Tutorial patient={patient} finish={finish}/>;
   if (page === 'home') return <Reception start={() => setPage('select')}/>;
   const back = page === 'select' ? 'home' : page === 'cases' ? 'systems' : 'select';
   return <main className="report launch">
@@ -55,29 +59,29 @@ export function Launch({patient, scene, start}: {
         {back === 'home' ? 'Portada' : back === 'systems' ? 'Volver a sistemas' : 'Volver al selector'}</button>}
     <small>{scene ? 'Borrador · '+scene.setting : 'Hipócrates · Guardia'}</small>
     {page === 'select' && <>
-      <h1>{completed ? 'Elige tu guardia' : 'Tu primera guardia'}</h1>
-      {notice && <p className="unlock" role="status">{notice}</p>}
-      {storageFailed && <p>El navegador bloqueó el guardado. El acceso durará hasta recargar.</p>}
-      {!completed && <>
-        <p>Practica una entrevista, un examen, un estudio y la entrega para desbloquear las guardias.</p>
-        <button className="primary" onClick={() => setPage('tutorial')}><GraduationCap/> Iniciar tutorial</button>
-      </>}
-      <button className={completed ? 'primary' : 'option'} disabled={!completed}
-        onClick={() => {if (completed) setPage('systems')}}><Layers/> Elegir sistema {!completed && <LockKeyhole/>}</button>
-      <button className="option" disabled={!completed} onClick={() => choose(enabled.length === 1 ? enabled[0] : enabled[Math.floor(Math.random()*enabled.length)])}>
-        <Shuffle/> Caso aleatorio {completed ? <ChevronRight/> : <LockKeyhole/>}</button>
-      {completed && <>
-        {enabled.length === 1 && <p>Solo hay una misión habilitada. El caso aleatorio abrirá esa misma guardia.</p>}
-        <button onClick={() => setPage('tutorial')}><RotateCcw size={17}/> Repetir tutorial</button>
-      </>}
+      <h1>Elige tu guardia</h1>
+      {storageFailed && <p>No se pudo guardar tu preferencia en este navegador.</p>}
+      {!choice && <div className="intro">
+        <small>Opcional · 4 pasos</small>
+        <button className="option" onClick={() => setPage('tutorial')}><GraduationCap/> Iniciar tutorial <ChevronRight/></button>
+        <button onClick={() => finish('skipped')}>Omitir tutorial</button>
+      </div>}
+      <button className="primary" onClick={() => {
+        if (!choice) remember('skipped');
+        setPage('systems');
+      }}><Layers/> Elegir sistema</button>
+      <button className="option" onClick={() => choose(enabled.length === 1 ? enabled[0] : enabled[Math.floor(Math.random()*enabled.length)])}>
+        <Shuffle/> Caso aleatorio <ChevronRight/></button>
+      {enabled.length === 1 && <p>Solo hay una misión habilitada. El caso aleatorio abrirá esa misma guardia.</p>}
+      {choice && <button onClick={() => setPage('tutorial')}><RotateCcw size={17}/> Repetir tutorial</button>}
     </>}
-    {completed && page === 'systems' && <>
+    {page === 'systems' && <>
       <h1>Elegir sistema</h1>
       {systems.map(([name,Icon]) => enabled.some(m => m.system === name)
         ? <button className="option" key={name} onClick={() => {setSystem(name); setPage('cases')}}><Icon/>{name}<ChevronRight/></button>
         : <div key={name} className="option upcoming"><Icon/>{name}<span>Próximamente</span></div>)}
     </>}
-    {completed && page === 'cases' && <>
+    {page === 'cases' && <>
       <h1>{system}</h1>
       {enabled.filter(m => m.system === system).map(m =>
         <button key={m.id} className="option" onClick={() => choose(m)}>
@@ -85,14 +89,14 @@ export function Launch({patient, scene, start}: {
         </button>)}
       <button onClick={() => setPage('select')}>Volver al selector</button>
     </>}
-    {(scene || (completed && selected)) && page === 'intake' && <>
+    {(scene || selected) && page === 'intake' && <>
       <h1>Recibir paciente</h1>
       <section>
         <small>{scene?.difficulty || selected?.difficulty} · {patient.age} años</small>
         <h2>{selected?.title || 'Pase de enfermería'}</h2>
         <p>{patient.chiefComplaint}</p>
       </section>
-      <button className="primary" onClick={() => {if (scene || (completed && selected)) start()}}>Atender <ArrowRight/></button>
+      <button className="primary" onClick={() => {if (scene || selected) start()}}>Atender <ArrowRight/></button>
     </>}
   </main>;
 }

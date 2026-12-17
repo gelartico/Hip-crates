@@ -1,114 +1,86 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowRight, Check, ChevronRight, FlaskConical } from 'lucide-react';
+import { useLayoutEffect, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, ChevronRight } from 'lucide-react';
 import type { ClinicalCase } from '../types/clinical';
 import { processStudentInteraction } from '../utils/clinicalEngine';
 import { Monitor, questions, tabs } from './Mission';
 
+export type TutorialChoice = 'complete' | 'skipped';
+
 const steps = [
-  ['Hablar', 'Toca Hablar para entrevistar.'],
-  ['ask', 'Pregunta cuándo empezó la fiebre.'],
-  ['Explorar', 'Toca Explorar para examinar.'],
-  ['skin', 'Revisa la piel de la paciente.'],
-  ['Estudios', 'Toca Estudios para pedir un análisis.'],
-  ['order', 'Solicita el hemograma.'],
-  ['open', 'Abre el resultado del hemograma.'],
-  ['Decidir', 'Toca Decidir para preparar la entrega.'],
-  ['hypothesis', 'Elige la hipótesis de práctica.'],
-  ['choose', 'Selecciona la conducta de ejemplo.'],
-  ['register', 'Toca Registrar conducta para aplicarla.'],
-  ['verify', 'Verifica la conducta en el resumen.'],
-  ['deliver', 'Confirma tu entrega de práctica.'],
-] as const;
-type Action = typeof steps[number][0];
+  {hint:'Pregunta cuándo empezó la fiebre.', action:questions[0], label:'Paciente'},
+  {hint:'Revisa un hallazgo del examen físico.', action:'Examinar la piel', label:'Exploración'},
+  {hint:'Abre el informe del laboratorio.', action:'Resultado listo · Hemograma', label:'Hemograma'},
+  {hint:'Registra la conducta antes de entregar.', action:'Registrar conducta', label:'Conducta registrada'},
+];
 
-export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:()=>void}) {
+export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:(choice:TutorialChoice)=>void}) {
   const [index,setIndex] = useState(0);
-  const [action,hint] = steps[index];
-  const root = useRef<HTMLElement>(null);
-  const [answer,setAnswer] = useState('');
-  const [finding,setFinding] = useState('');
-  const [report,setReport] = useState('');
-  const [hypothesis,setHypothesis] = useState('');
-  const [choice,setChoice] = useState('');
-  const [record,setRecord] = useState('');
-  const solving = ['hypothesis','choose','register','verify','deliver'].includes(action);
+  const [results,setResults] = useState<string[]>([]);
+  const [title,Icon] = tabs[index];
+  const step = steps[index];
+  const last = index === steps.length-1;
+  const result = results[index];
 
-  useLayoutEffect(() => {
-    const target = root.current?.querySelector<HTMLButtonElement>('button:enabled');
-    target?.focus({preventScroll:true});
-    target?.scrollIntoView({block:'nearest'});
-  }, [index]);
+  useLayoutEffect(() => { window.scrollTo(0,0); },[index]);
 
-  function control(id:Action) {
-    return {
-      disabled: action !== id,
-      'aria-describedby': action === id ? 'practice-step' : undefined,
-      onClick: () => {
-        if (id !== action) return;
-        switch (id) {
-          case 'ask':
-            setAnswer(processStudentInteraction(questions[0],patient,patient.initialVitals,'initial',[]).reply);
-            break;
-          case 'skin': setFinding(patient.physicalExam.skin.replaceAll('*','')); break;
-          case 'order': setReport(patient.complementaryStudies.hemogram.replaceAll('*','')); break;
-          case 'hypothesis': setHypothesis('Causa por determinar'); break;
-          case 'choose': setChoice('Medida de práctica'); break;
-          case 'register': setRecord(choice); break;
-          case 'deliver': finish(); return;
-        }
-        setIndex(index+1);
-      },
-    };
+  // Practice stays local. Moving between pages never calls this handler.
+  function practice() {
+    const response = [
+      () => processStudentInteraction(questions[0],patient,patient.initialVitals,'initial',[]).reply,
+      () => patient.physicalExam.skin.replaceAll('*',''),
+      () => patient.complementaryStudies.hemogram.replaceAll('*',''),
+      () => 'Medida de práctica',
+    ][index]();
+    const next = [...results];
+    next[index] = response;
+    setResults(next);
   }
 
-  const feedback = report ? (action === 'open' ? 'Hemograma solicitado.' : report)
-    : finding || answer || 'Tengo fiebre y tos. Me falta el aire.';
-  return <main className="mission practice" ref={root}>
+  return <main className="mission practice">
     <header>
-      <img src="/hipocrates.svg" alt="" width="29" height="34"/>
+      <img src="/hipocrates.svg" alt="" width="30" height="35"/>
       <span>Práctica · Sin puntaje</span>
-
     </header>
-    <div className="coach" id="practice-step" aria-live="polite" aria-atomic="true">
-      <small>Paso {index+1} de {steps.length}</small>
-      <div className="track" aria-hidden="true">{steps.map(([id],i) =>
-        <span key={id} className={i<=index ? 'filled' : ''}/>)}</div>
-      <strong>{hint}</strong>
-    </div>
-    {solving ? <section className="practice-plan">
-      {!record ? <>
-        <small>01 · Qué sospechas</small>
-        <button {...control('hypothesis')}>{hypothesis || 'Causa por determinar'} {hypothesis && <Check/>}</button>
-        <small>02 · Qué vas a hacer</small>
-        <button {...control('choose')}>Medida de práctica {choice && <Check/>}</button>
-        <p>Elegir no aplica la conducta. Debes registrarla.</p>
-        <button {...control('register')}>Registrar conducta</button>
+    <article>
+      <div aria-live="polite" aria-atomic="true">
+        <small>Paso {index+1} de {steps.length}</small>
+        <div className="track" aria-hidden="true">{steps.map(({label},i) =>
+          <span key={label} className={i<=index ? 'filled' : ''}/>)}</div>
+        <h1><Icon/>{title}</h1>
+        <p>{step.hint}</p>
+      </div>
+      {last ? <>
+        <small>Qué sospechas</small>
+        <p>Causa por determinar</p>
+        <small>Qué vas a hacer</small>
+        <p>Medida de práctica</p>
       </> : <>
-        <small>Conducta registrada</small>
-        <h2>03 · Revisar y entregar</h2>
-        <p>Hipótesis · {hypothesis}</p>
-        <button {...control('verify')}>Verificar · {record} {action === 'deliver' && <Check/>}</button>
-        <button className="primary" {...control('deliver')}>Confirmar entrega <ArrowRight size={18}/></button>
-      </>}
-    </section> : <>
-      <article aria-live="polite">
         <div className="arrival">
           <img src="/paciente.svg" alt="" width="50" height="55"/>
-          <h1>Paciente de {patient.age} años</h1>
+          <b>Paciente de {patient.age} años</b>
         </div>
         <Monitor vitals={patient.initialVitals} initial={patient.initialVitals}/>
-        <div className="feedback" key={feedback}>
-          <small>{report ? 'Laboratorio' : finding ? 'Exploración' : 'Paciente'}</small>
-          {feedback}
-        </div>
-      </article>
-      <div className="controls">
-        {action === 'ask' && <button {...control('ask')}>{questions[0]} <ChevronRight/></button>}
-        {action === 'skin' && <button {...control('skin')}>Piel <ChevronRight/></button>}
-        {action === 'order' && <button {...control('order')}>Hemograma <ChevronRight/></button>}
-        {action === 'open' && <button {...control('open')}><FlaskConical/> Resultado listo <ChevronRight/></button>}
-        <nav>{tabs.map(([id,Icon]) => <button key={id} {...control(id)}><Icon size={21}/>{id}</button>)}</nav>
+      </>}
+      <button key={title} className="try-action" disabled={!!result} onClick={practice}>
+        {step.action}{result ? <Check size={18}/> : <ChevronRight size={18}/>}
+      </button>
+      <div aria-live="polite">
+        {result && <div className="feedback"><small>{step.label}</small>{result}</div>}
       </div>
-    </>}
+      {last && <div className="handover">
+        <small>Revisar y entregar</small>
+        {result ? 'En la guardia, revisa el resumen y toca «Confirmar entrega».' :
+          'Solo las conductas registradas aparecen en el resumen de «Confirmar entrega».'}
+      </div>}
+    </article>
+    <footer>
+      <div>
+        <button disabled={index===0} onClick={() => setIndex(index-1)}><ArrowLeft size={18}/> Atrás</button>
+        <button className="primary" onClick={() => last ? finish('complete') : setIndex(index+1)}>
+          {last ? 'Terminar' : 'Siguiente'} <ArrowRight size={18}/>
+        </button>
+      </div>
+      <button onClick={() => finish('skipped')}>Omitir tutorial</button>
+    </footer>
   </main>;
 }

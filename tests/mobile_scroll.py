@@ -3,7 +3,7 @@ BASE_URL=http://localhost:3000 python3 tests/mobile_scroll.py
 """
 import os
 from playwright.sync_api import sync_playwright, expect
-from tutorial import practice, locked
+from tutorial import practice, selector
 
 PROFILES = [(320, 568), (375, 667), (390, 844), (430, 932)]
 
@@ -53,7 +53,7 @@ def run(browser, width, height, profile):
     p.locator('.cover section').evaluate('el => el.style.removeProperty("padding-block")')
     hidden_diagnosis()
     click('Jugar guardia')
-    locked(p)
+    selector(p)
     practice(p)
     p.reload()
     click('Jugar guardia')
