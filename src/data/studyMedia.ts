@@ -12,7 +12,17 @@ export type Media = {
 
 // Add reviewed batches here. The exact report is part of the association:
 // changed findings invalidate a previously reviewed image.
-const batches: Media[][] = [];
+const batches: Media[][] = [[{
+  caseId: 'caso_resp_001',
+  studyId: 'rx_torax_pneumo',
+  modality: 'RX',
+  kind: 'simulated',
+  finding: 'abnormal',
+  review: 'approved',
+  report: 'Consolidación alveolar lobar en lóbulo inferior derecho (LID) con broncograma aéreo franco. Senos costofrénicos libres.',
+  source: 'Proyección frontal PA · Simulación generada con OpenAI a partir del informe del caso.',
+  src: '/estudios/torax-pa-61f8fca5.png',
+}]];
 declare const __LOCAL_STUDY__: Media | null;
 const local = typeof __LOCAL_STUDY__ !== 'undefined' ? __LOCAL_STUDY__ : null;
 
@@ -31,7 +41,8 @@ export function studyResult(patient:ClinicalCase, log:NursingLogEntry, catalog:M
   if (!order) return;
   const type = modality(order);
   if (!type) return;
-  const matches = (local ? [local,...catalog] : catalog).filter(m =>
+  const candidates = local?.caseId === patient.id && local.studyId === order.id ? [local] : catalog;
+  const matches = candidates.filter(m =>
     !!m.source && !!m.src && (m.finding === 'normal' || m.finding === 'abnormal') &&
     m.caseId === patient.id && m.studyId === order.id && m.modality === type &&
     m.report === order.reporte && m.report === log.responseText &&

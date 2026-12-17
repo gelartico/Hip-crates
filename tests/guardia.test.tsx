@@ -19,8 +19,9 @@ test('El diagnóstico queda fuera de la recepción, los catálogos y la radiogra
   const xray = render(<StudyMedia patient={patient} log={{caseId:patient.id, orderId:order.id,
     id:'rx',timestamp:'08:15',department:order.department,orderText:'Rx',responseText:order.reporte,
     cost:order.costo_puntos,waitTimeMin:order.tiempo_espera_min,tipo:order.tipo}}/>);
-  assert.match(xray,/Imagen no disponible/);
-  assert.doesNotMatch(xray,/<img|<svg|Sin infiltrados/);
+  assert.match(xray,/Imagen simulada/);
+  assert.match(xray,/torax-pa-61f8fca5.png/);
+  assert.doesNotMatch(xray,/Pendiente de revisión|Sin infiltrados/);
   const catalogs = (['estudios', 'tratamiento'] as const).map(tab =>
     render(<HospitalOrderTerminal clinicalCase={patient} activeTab={tab} logs={[]}
       onOrderProcessed={noop}/>)).join('');
