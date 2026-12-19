@@ -14,7 +14,10 @@ for (const {patient,scene} of respiratoryBank()) {
 import { facultyBank } from '../src/data/drafts/faculty';
 for (const {patient,card,route} of facultyBank()) {
   for (const token of [patient.id,patient.title,patient.chiefComplaint,card.expected,card.alternative,
-    card.distractor,card.outcome,card.check,route]) {
-    assert.ok(!bundle.includes(token),'Borrador en la compilación estudiantil: '+token);
+    card.distractor,card.outcome]) {
+    assert.ok(bundle.includes(token),'Falta guardia aprobada: '+token);
+  }
+  for (const token of [card.check,card.equivalent,route,'Panel docente','Ficha y checklist docente','Ficha docente','Discrepancias y límites','drive.google.com','docs.google.com']) {
+    assert.ok(!bundle.includes(token),'Contenido docente en estudiantes: '+token);
   }
 }

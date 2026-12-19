@@ -59,7 +59,7 @@ def run(browser, width, height, profile):
     click('Jugar guardia')
     expect(p.locator('.launch')).not_to_contain_text('Solo hay una misión')
     click('Elegir sistema')
-    expect(p.get_by_text('Próximamente')).to_have_count(4)
+    expect(p.get_by_text('Próximamente')).to_have_count(1)
     expect(p.locator('.upcoming button')).to_have_count(0)
     click('Respiratorio')
     expect(p.locator('.option')).to_have_count(7)

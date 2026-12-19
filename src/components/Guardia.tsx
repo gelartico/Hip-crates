@@ -82,7 +82,7 @@ export function Review({scene,patient, actions, messages, logs, previous, retry,
       <p><b>Criterio provisional</b> · {criteria[0].label}</p>
       <p>{rationale(criteria[0].label)}</p>
       {previous && <p>Decisión anterior · {verdict(previous.actions)}</p>}
-      <a href={'?revision=04#'+patient.id}>Ficha y checklist docente</a>
+      {import.meta.env.TEACHER_BUILD && <a href={'?revision=04#'+patient.id}>Ficha y checklist docente</a>}
     </section> : [true,false].map(done => {
       const items = criteria.filter(c => c.passed === done);
       return <section key={String(done)}>

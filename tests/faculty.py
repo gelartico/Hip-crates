@@ -23,18 +23,28 @@ def run(p,i,data):
         assert p.evaluate('document.scrollingElement.scrollWidth<=innerWidth'), text
     def click(title):
         p.get_by_role('button',name=title,exact=True).first.click()
-    cards=p.locator('.faculty-case')
-    expect(cards).to_have_count(9)
-    click(['Cardiovascular','Digestivo','Neurológico'][i//3])
-    expect(cards).to_have_count(3)
-    c=cards.nth(i%3)
-    c.locator('summary').click()
-    expect(c.locator('details')).to_contain_text(main)
-    expect(c.locator('details')).to_contain_text(alt)
-    c.locator('summary').click()
-    c.locator('a.option').click()
-    check()
-    assert 'guardia-'+str(i+1) in p.url
+    student = os.getenv('STUDENT') == '1'
+    if student:
+        click('Jugar guardia')
+        click('Elegir sistema')
+        click(['Cardiovascular','Digestivo','Neurológico'][i//3])
+        expect(p.locator('button.option')).to_have_count(3)
+        p.locator('button.option').nth(i%3).click()
+        check()
+        assert 'revision' not in p.url and 'Borrador' not in body.inner_text()
+    else:
+        cards=p.locator('.faculty-case')
+        expect(cards).to_have_count(9)
+        click(['Cardiovascular','Digestivo','Neurológico'][i//3])
+        expect(cards).to_have_count(3)
+        c=cards.nth(i%3)
+        c.locator('summary').click()
+        expect(c.locator('details')).to_contain_text(main)
+        expect(c.locator('details')).to_contain_text(alt)
+        c.locator('summary').click()
+        c.locator('a.option').click()
+        check()
+        assert 'guardia-'+str(i+1) in p.url
     click('Atender')
     check()
     assert answer not in body.inner_text()
@@ -58,6 +68,7 @@ def run(p,i,data):
         if j:
             click('Reintentar guardia')
         click('Decidir')
+        expect(body).to_contain_text('solo el último plan registrado')
         check()
         if plan:
             p.locator('.picks button').first.click()
@@ -71,7 +82,7 @@ def run(p,i,data):
         result='sin responder' if not plan else 'no acertada' if plan in wrong else 'acertada'
         expect(p.locator('h1')).to_have_text('Decisión clave · '+result)
         assert solution in body.inner_text().lower()
-    p.get_by_text('Volver al panel docente',exact=False).click()
+    p.get_by_text('Volver al inicio' if student else 'Volver al panel docente',exact=False).click()
     print(i+1,'OK',len(wrong)+3,flush=True)
 
 with sync_playwright() as pw:
@@ -82,6 +93,6 @@ with sync_playwright() as pw:
     p.on('request',lambda r: requests.append(r.url) if 'gemini' in r.url or 'generativelanguage' in r.url else None)
     p.goto(os.getenv('BASE_URL','http://127.0.0.1:4102'))
     for i,case in enumerate(cases):
-        if i+1 >= int(os.getenv('START','1')):
+        if (not os.getenv('GROUP') or i//3==int(os.environ['GROUP'])) and i+1 >= int(os.getenv('START','1')):
             run(p,i,case)
     assert not requests

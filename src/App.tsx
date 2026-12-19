@@ -7,6 +7,7 @@ import { changes, type Decision, Review, respiratoryId, type Attempt } from './c
 import { topic04, interviewAnswer } from './data/drafts/topic04';
 import { Launch } from './components/Launch';
 import { respiratoryBank } from './data/drafts/respiratory';
+import { approvedBank } from './data/drafts/approved';
 import { facultyBank } from './data/drafts/faculty';
 import { BatchMenu, BatchReview } from './components/BatchReview';
 import { Teacher } from './components/Teacher';
@@ -39,7 +40,7 @@ Por favor, selecciona el módulo o especialidad que deseas practicar hoy:
 const route = import.meta.env.TEACHER_BUILD ? new URLSearchParams(location.search).get('revision') : null;
 const bank = import.meta.env.TEACHER_BUILD && route
   ? topic04(CLINICAL_CASES.find(c => c.id === respiratoryId)!) : [];
-const approved = respiratoryBank();
+const approved = [...respiratoryBank(), ...approvedBank()];
 const batchRoute = import.meta.env.FACULTY ? new URLSearchParams(location.search).get('revision') : null;
 const faculty = import.meta.env.FACULTY ? facultyBank() : [];
 const teacherEntry = faculty.find(item => item.route === batchRoute);

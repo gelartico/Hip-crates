@@ -7,11 +7,12 @@ import { Reception, respiratoryId } from './Guardia';
 
 const systems = [
   ['Respiratorio', Wind], ['Cardiovascular', HeartPulse], ['Neurológico', Brain],
-  ['Digestivo/Hepático', Stethoscope], ['Trauma', Hospital],
+  ['Digestivo', Stethoscope], ['Trauma', Hospital],
 ] as const;
 
 // One explicit allowlist for both paths. Legacy modules and the review bank
 // are not student missions, even if they have a ClinicalCase.
+const systemLabels = {respiratorio:'Respiratorio',cardio:'Cardiovascular',digestivo:'Digestivo',neuro:'Neurológico'};
 const original = [
   {id: respiratoryId, system:'Respiratorio', title:'Una puntada al respirar', difficulty:'Inicial'},
 ];
@@ -31,8 +32,9 @@ export function Launch({patient, scene, start, approved, selectCase}: {
   patient:ClinicalCase; scene?:Scenario; start:()=>void;
 }) {
   const enabled = [...original,...approved.map(({patient,scene})=>({
-    id:patient.id,system:'Respiratorio',title:patient.title,difficulty:scene.difficulty,
+    id:patient.id,system:systemLabels[patient.clinicalModule!],title:patient.title,difficulty:scene.difficulty,
   }))];
+  const intake = scene?.intake ?? approved.find(m=>m.patient.id===patient.id)?.scene.intake;
   const [choice,setChoice] = useState(savedChoice);
   const [storageFailed,setStorageFailed] = useState(false);
   const [page,setPage] = useState<'home'|'tutorial'|'select'|'systems'|'cases'|'intake'>(scene ? 'intake' : 'home');
@@ -60,10 +62,10 @@ export function Launch({patient, scene, start, approved, selectCase}: {
   if (page === 'home') return <Reception start={() => setPage('select')}/>;
   const back = page === 'select' ? 'home' : page === 'cases' ? 'systems' : 'select';
   return <main className="report launch">
-    {scene ? <a href={scene.provisional ? '?' : '?revision=04'}><ArrowLeft/> Panel docente</a> :
+    {(import.meta.env.FACULTY || import.meta.env.TEACHER_BUILD) && scene ? <a href={scene.provisional ? '?' : '?revision=04'}><ArrowLeft/> Panel docente</a> :
       <button onClick={() => {selectCase(respiratoryId); setPage(back)}}><ArrowLeft size={18}/>
         {back === 'home' ? 'Portada' : back === 'systems' ? 'Volver a sistemas' : 'Volver al selector'}</button>}
-    <small>{scene?.provisional ? 'Borrador · Revisión docente' : scene ? 'Borrador · '+scene.setting : 'Hipócrates · Guardia'}</small>
+    <small>{import.meta.env.FACULTY && scene?.provisional ? 'Borrador · Revisión docente' : scene ? 'Borrador · '+scene.setting : 'Hipócrates · Guardia'}</small>
     {page === 'select' && <>
       <h1>Elige tu guardia</h1>
       {storageFailed && <p>No se pudo guardar tu preferencia en este navegador.</p>}
@@ -98,11 +100,11 @@ export function Launch({patient, scene, start, approved, selectCase}: {
     {(scene || selected) && page === 'intake' && <>
       <h1>Recibir paciente</h1>
       <section>
-        <small>{scene?.difficulty || selected?.difficulty}{!scene?.intake && " · "+patient.age+" años"}</small>
+        <small>{scene?.difficulty || selected?.difficulty}{!intake && " · "+patient.age+" años"}</small>
         <h2>{scene?.provisional ? patient.title : selected?.title || 'Pase de enfermería'}</h2>
         <p>{patient.chiefComplaint}</p>
-        {scene?.intake && <p>{scene.intake}</p>}
-        {!scene && patient.id!==respiratoryId && <p>{patient.gender === 'masculino' ? 'Hombre' : 'Mujer'} · TA {patient.initialVitals.bpSystolic}/{patient.initialVitals.bpDiastolic} · FC {patient.initialVitals.heartRate} · FR {patient.initialVitals.respRate} · SpO₂ {patient.initialVitals.oxygenSat} % al aire ambiente · {patient.initialVitals.temperature} °C</p>}
+        {intake && <p>{intake}</p>}
+        {!scene && !intake && patient.id!==respiratoryId && <p>{patient.gender === 'masculino' ? 'Hombre' : 'Mujer'} · TA {patient.initialVitals.bpSystolic}/{patient.initialVitals.bpDiastolic} · FC {patient.initialVitals.heartRate} · FR {patient.initialVitals.respRate} · SpO₂ {patient.initialVitals.oxygenSat} % al aire ambiente · {patient.initialVitals.temperature} °C</p>}
       </section>
       <button className="primary" onClick={() => {if (scene || selected) start()}}>Atender <ArrowRight/></button>
     </>}
