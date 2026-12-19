@@ -54,10 +54,10 @@ export function Launch({patient, scene, start}: {
   if (page === 'home') return <Reception start={() => setPage('select')}/>;
   const back = page === 'select' ? 'home' : page === 'cases' ? 'systems' : 'select';
   return <main className="report launch">
-    {scene ? <a href="?revision=04"><ArrowLeft/> Panel docente</a> :
+    {scene ? <a href={scene.provisional ? '?' : '?revision=04'}><ArrowLeft/> Panel docente</a> :
       <button onClick={() => setPage(back)}><ArrowLeft size={18}/>
         {back === 'home' ? 'Portada' : back === 'systems' ? 'Volver a sistemas' : 'Volver al selector'}</button>}
-    <small>{scene ? 'Borrador · '+scene.setting : 'Hipócrates · Guardia'}</small>
+    <small>{scene?.provisional ? 'Borrador · Respiratorio' : scene ? 'Borrador · '+scene.setting : 'Hipócrates · Guardia'}</small>
     {page === 'select' && <>
       <h1>Elige tu guardia</h1>
       {storageFailed && <p>No se pudo guardar tu preferencia en este navegador.</p>}
@@ -93,8 +93,9 @@ export function Launch({patient, scene, start}: {
       <h1>Recibir paciente</h1>
       <section>
         <small>{scene?.difficulty || selected?.difficulty} · {patient.age} años</small>
-        <h2>{selected?.title || 'Pase de enfermería'}</h2>
+        <h2>{scene?.provisional ? patient.title : selected?.title || 'Pase de enfermería'}</h2>
         <p>{patient.chiefComplaint}</p>
+        {scene?.provisional && <p>{patient.gender === 'masculino' ? 'Hombre' : 'Mujer'} · TA {patient.initialVitals.bpSystolic}/{patient.initialVitals.bpDiastolic} · FC {patient.initialVitals.heartRate} · FR {patient.initialVitals.respRate} · SpO₂ {patient.initialVitals.oxygenSat} % al aire ambiente · {patient.initialVitals.temperature} °C</p>}
       </section>
       <button className="primary" onClick={() => {if (scene || selected) start()}}>Atender <ArrowRight/></button>
     </>}

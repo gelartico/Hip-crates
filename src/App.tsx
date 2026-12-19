@@ -6,6 +6,8 @@ import { Header } from './components/Navigation/Header';
 import { changes, type Decision, Review, respiratoryId, type Attempt } from './components/Guardia';
 import { topic04, interviewAnswer } from './data/drafts/topic04';
 import { Launch } from './components/Launch';
+import { respiratoryBank } from './data/drafts/respiratory';
+import { BatchMenu, BatchReview } from './components/BatchReview';
 import { Teacher } from './components/Teacher';
 import { Mission } from './components/Mission';
 import { Station } from './components/Station';
@@ -36,7 +38,10 @@ Por favor, selecciona el módulo o especialidad que deseas practicar hoy:
 const route = import.meta.env.TEACHER_BUILD ? new URLSearchParams(location.search).get('revision') : null;
 const bank = import.meta.env.TEACHER_BUILD && route
   ? topic04(CLINICAL_CASES.find(c => c.id === respiratoryId)!) : [];
-const review = bank.find((_, i) => route === '04-' + (i+1));
+const batch = import.meta.env.BATCH_TWO ? respiratoryBank() : [];
+const batchRoute = import.meta.env.BATCH_TWO ? new URLSearchParams(location.search).get('revision') : null;
+const entry = batch.find(item => item.patient.id === batchRoute);
+const review = entry || bank.find((_, i) => route === '04-' + (i+1));
 const scene = review?.scene;
 
 export default function App() {
@@ -368,7 +373,7 @@ export default function App() {
   // Validates order against JSON, updates cost and wait time
   // ========================================================
   const handleOrderProcessed = (resolution: OrderResolution, orderText: string) => {
-    if (guard && resolution.actionId && nursingLogs.some(l => l.actionId === resolution.actionId)) return;
+    if (guard && !scene?.provisional && resolution.actionId && nursingLogs.some(l => l.actionId === resolution.actionId)) return;
     // 1. Deduct efficiency points
     setEfficiencyPoints((pts) => Math.max(0, pts - resolution.cost));
 
@@ -514,6 +519,7 @@ export default function App() {
   };
 
   const recorded = scene ? administeredActions : nursingLogs.flatMap(l => l.actionId ? [l.actionId] : []);
+  if (import.meta.env.BATCH_TWO && !entry) return <BatchMenu bank={batch}/>;
   if (import.meta.env.TEACHER_BUILD && route === '04') return <Teacher bank={bank}/>;
 
   return (
@@ -524,7 +530,10 @@ export default function App() {
           handleResetCase();
           setPhase('attend');
         }} />}
-      {guard && phase === 'review' && decision && <Review scene={scene} vitals={vitals} decision={decision} patient={activeCase} actions={recorded}
+      {guard && phase === 'review' && decision && import.meta.env.BATCH_TWO && entry &&
+        <BatchReview entry={entry} logs={nursingLogs} messages={patientMessages} hypothesis={decision.hypothesis}
+          retry={() => {handleResetCase(); setPhase('attend')}}/>}
+      {guard && phase === 'review' && decision && !entry && <Review scene={scene} vitals={vitals} decision={decision} patient={activeCase} actions={recorded}
         logs={nursingLogs} messages={patientMessages} previous={previous} retry={() => {
           setPrevious({decision, actions: recorded, orders: nursingLogs.slice(1).map(l => l.orderText)});
           handleResetCase();

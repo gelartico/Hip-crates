@@ -1,7 +1,7 @@
 export type ConductOption = {id:string; title:string; detail?:string; registered:boolean};
 
-export function ConductControls({options,selected,select,register,busy=false}: {
-  options:ConductOption[]; selected:string; select:(id:string)=>void; register:()=>void; busy?:boolean;
+export function ConductControls({options,selected,select,register,busy=false,singlePlan=false}: {
+  options:ConductOption[]; selected:string; select:(id:string)=>void; register:()=>void; busy?:boolean; singlePlan?:boolean;
 }) {
   const pending = options.find(o => o.id === selected && !o.registered);
   return <>
@@ -11,7 +11,7 @@ export function ConductControls({options,selected,select,register,busy=false}: {
     </button>)}
     <div className="register-tip">
       {pending && <strong>Pendiente · {pending.title}</strong>}
-      <p>Repite esto por cada conducta que quieras aplicar</p>
+      <p>{singlePlan ? 'Solo cuenta el último plan registrado.' : 'Repite esto por cada conducta que quieras aplicar'}</p>
     </div>
     <button className="primary" disabled={!pending || busy} onClick={register}>Registrar conducta</button>
   </>;

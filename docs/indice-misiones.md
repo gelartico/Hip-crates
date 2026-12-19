@@ -1,6 +1,6 @@
 # Banco de guardias · Índice de avance
 
-Inventario por metadatos. 41 originales y 41 pares exactos por número y título en «Modificaciones». La carpeta «modificaciones» en minúscula no devolvió archivos. Cada fila cuenta una sola vez. Solo se abrió el par 04. No se presume que una revisión sustituya al original.
+Inventario por metadatos. 41 originales y 41 pares exactos por número y título en «Modificaciones». La carpeta «modificaciones» en minúscula no devolvió archivos. Cada fila cuenta una sola vez. Se consultaron los pares 01, 02 y 04. No se presume que una revisión sustituya al original.
 
 **Estados** · pendiente → borrador → revisado → integrado. Revisado requiere revisión clínica. Integrado requiere incorporación al juego habitual. El estado corresponde a la tanda completa de cada fila.
 
@@ -14,8 +14,8 @@ Inventario por metadatos. 41 originales y 41 pares exactos por número y título
 
 | Nº | Original | Revisión emparejada | Estado |
 |---|---|---|---|
-| 01 | Enfermedades de la pleura | 01 · Enfermedades de la pleura (Modificaciones) | pendiente |
-| 02 | Enfermedad pulmonar intersticial | 02 · Enfermedad pulmonar intersticial (Modificaciones) | pendiente |
+| 01 | Enfermedades de la pleura | 01 · Enfermedades de la pleura (Modificaciones) | borrador |
+| 02 | Enfermedad pulmonar intersticial | 02 · Enfermedad pulmonar intersticial (Modificaciones) | borrador |
 | 03 | Cáncer de pulmón | 03 · Cáncer de pulmón (Modificaciones) | pendiente |
 | 04 | Neumonía (NAC, NAH y NAV) | 04 · Neumonía (NAC, NAH y NAV) (Modificaciones) | borrador |
 | 06 | Insuficiencia respiratoria aguda | 06 · Insuficiencia respiratoria aguda (Modificaciones) | pendiente |

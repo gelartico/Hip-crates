@@ -2,6 +2,7 @@ import type { AvailableOrder, ClinicalCase } from '../../types/clinical';
 
 type Interview = [question: string, match: RegExp, answer: string];
 export interface Scenario {
+  provisional?: { accepted:string[]; unlock?:Record<string,string> };
   setting: string;
   difficulty: string;
   objective: string;
@@ -16,13 +17,19 @@ export interface Scenario {
 
 export function interviewAnswer(scene: Scenario, text: string) {
   const normalized = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (scene.provisional) {
+    const exact = scene.interview.find(([q]) => q === text);
+    if (exact) return exact[2];
+    const answers = scene.interview.filter(([,match]) => match.test(normalized));
+    return answers.map(([, ,answer]) => answer).join(' ') || 'No hay información disponible sobre esa pregunta.';
+  }
   return scene.interview.find(([q,match]) => q === text || match.test(normalized))?.[2]
     ?? 'No hay más datos en el pase sobre esa pregunta.';
 }
 
 // IDs are exact catalog keys. No elapsed time, resource cost or physiological
 // response has been inferred from the teaching notes.
-function option(id: string, titulo: string, report?: string): AvailableOrder {
+export function option(id: string, titulo: string, report?: string): AvailableOrder {
   return {
     id, keywords:[id], titulo, reporte:report ?? 'Decisión registrada para la entrega.',
     department: report ? 'Laboratorio central' : 'Enfermería de Urgencias',

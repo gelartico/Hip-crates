@@ -5,6 +5,9 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(({mode}) => {
+  const batchTwo = process.env.VERCEL
+    ? process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'borrador/respiratorio-01-02'
+    : mode === 'tanda2';
   const teacherBuild = process.env.VERCEL
     ? process.env.VERCEL_ENV === 'preview' &&
       process.env.VERCEL_GIT_COMMIT_REF === 'borrador/banco-respiratorio-04'
@@ -14,7 +17,7 @@ export default defineConfig(({mode}) => {
   const manifest = !process.env.VERCEL && mode === 'study-review' && process.env.STUDY_REVIEW;
   const candidate = manifest ? JSON.parse(readFileSync(manifest,'utf8')) : null;
   return {
-    define: {__LOCAL_STUDY__: JSON.stringify(candidate), 'import.meta.env.TEACHER_BUILD': JSON.stringify(teacherBuild)},
+    define: {'import.meta.env.BATCH_TWO': JSON.stringify(batchTwo), __LOCAL_STUDY__: JSON.stringify(candidate), 'import.meta.env.TEACHER_BUILD': JSON.stringify(teacherBuild)},
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {

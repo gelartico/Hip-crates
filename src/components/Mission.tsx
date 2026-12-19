@@ -48,7 +48,10 @@ export function Monitor({vitals, initial, intubated}: {intubated?:boolean; vital
 }
 
 export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send,examine,order,submit}:Props) {
-  const navigation = scene ? legacyTabs : tabs;
+  const provisional = scene?.provisional;
+  const legacy = scene && !provisional;
+  const [opened,setOpened] = useState<string[]>([]);
+  const navigation = legacy ? legacyTabs : tabs;
   const [choice,setChoice] = useState('');
   const [warning,setWarning] = useState(false);
   const confirmation = useRef<HTMLDivElement>(null);
@@ -71,10 +74,18 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
   const msg = messages.at(-1)!;
   const latestOrder = logs.length > 1 && last.afterMessages === messages.length;
   const study = last.tipo === 'imagen' || last.tipo === 'valores';
-  const show = (l:NursingLogEntry) => {setSelected(l); setScreen('result')};
+  const show = (l:NursingLogEntry) => {
+    const id = l.orderId;
+    if (provisional && id) setOpened(prev=>[...new Set([...prev,id])]);
+    setSelected(l);
+    setScreen('result');
+  };
   const current = latestOrder ? tab === 2 : tab === (msg.isPhysicalExam ? 1 : 0);
   const choices = patient.ordenes_disponibles.estudios;
-  const registered = logs.filter(l => l.actionId);
+  const actions = logs.filter(l => l.actionId);
+  const registered = provisional ? actions.slice(-1) : actions;
+  const visibleLogs = provisional ? logs.map(l => l.orderId && !l.actionId && !opened.includes(l.orderId)
+    ? {...l,responseText:'Resultado listo. Ábrelo en Estudios.'} : l) : logs;
   const picked = choices.find(o => o.id === choice && o.actionId);
   const apply = () => {
     if (!picked || busy || registered.some(l => l.actionId === picked.actionId)) return;
@@ -85,13 +96,13 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
   const required = scene && choices.find(o => o.id === scene.requiredStudy);
   const pending = required && !logs.some(l => l.orderId === required.id);
   const decided = scene && logs.some(l => choices.some(o => o.actionId && o.id === l.orderId));
-  const monitor = <Monitor intubated={scene?.speaker === 'Enfermería'} vitals={vitals} initial={patient.initialVitals}/>;
+  const monitor = <Monitor intubated={!!provisional || scene?.speaker === 'Enfermería'} vitals={vitals} initial={patient.initialVitals}/>;
   const back = <button className="back" onClick={() => setScreen('play')}><ArrowLeft size={18}/> Volver al box</button>;
   useLayoutEffect(() => {
     window.scrollTo(0,0);
   }, [screen,tab]);
   useLayoutEffect(() => {
-    if (last.actionId && !scene) confirmation.current?.scrollIntoView({block:'center'});
+    if (last.actionId && !legacy) confirmation.current?.scrollIntoView({block:'center'});
     else if (tab !== 3) window.scrollTo(0,0);
   }, [last.id,msg.id]);
   useLayoutEffect(() => {
@@ -107,7 +118,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
         <img src="/hipocrates.svg" width="32" height="38" alt="Hipócrates"/>
         <button aria-label="Cómo jugar" onClick={() => setGuide(!guide)}><CircleHelp size={20}/></button>
         <button onClick={() => setScreen('record')}><ClipboardList size={17}/> Ficha y registro</button>
-        {scene ? <button className="primary" disabled={busy} onClick={() => setScreen('solve')}>Resolver <ArrowRight size={16}/></button>
+        {legacy ? <button className="primary" disabled={busy} onClick={() => setScreen('solve')}>Resolver <ArrowRight size={16}/></button>
           : <button className="primary" aria-label="Ir a Decidir" onClick={() => {setTab(3); window.scrollTo(0,0)}}>Decidir <ArrowRight size={16}/></button>}
       </header>
       <div className={tab === 3 ? 'play-area deciding' : 'play-area'}>
@@ -131,18 +142,18 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
           <h2>Diagnóstico y conducta</h2>
           <section>
             <small>01 · Qué sospechas</small>
-            <div className="picks">{hypotheses.map(h =>
+            <div className="picks">{(scene?.hypotheses || hypotheses).map(h =>
               <button key={h} aria-pressed={hypothesis===h} onClick={() => setHypothesis(h)}>{h}</button>)}</div>
             <input aria-label="Hipótesis" value={hypothesis} placeholder="O escribe tu hipótesis…" onChange={e => setHypothesis(e.target.value)}/>
             <p>La hipótesis no se califica.</p>
           </section>
           <section ref={treatments}>
             <small>02 · Qué vas a hacer</small>
-            <p>Elige y registra para aplicar. El coste de eficiencia no resta puntaje clínico.</p>
-            <ConductControls selected={choice} select={setChoice} register={apply} busy={busy}
+            <p>{provisional ? 'Elige un plan y toca Registrar conducta.' : 'Elige y registra para aplicar. El coste de eficiencia no resta puntaje clínico.'}</p>
+            <ConductControls singlePlan={!!provisional} selected={choice} select={setChoice} register={apply} busy={busy}
               options={choices.filter(o => o.actionId).map(o => ({
                 id:o.id, title:labels[o.id] || o.titulo, registered:registered.some(l => l.actionId === o.actionId),
-                detail:o.tiempo_espera_min+' min · '+(o.costo_puntos ? '−'+o.costo_puntos : '0'),
+                detail:provisional ? undefined : o.tiempo_espera_min+' min · '+(o.costo_puntos ? '−'+o.costo_puntos : '0'),
               }))}/>
             {last.actionId && !picked && <div className="feedback" role="status" ref={confirmation}>
               <small>Conducta registrada</small><strong>{last.orderText}</strong>
@@ -156,8 +167,8 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
             {registered.length ? <ul>{registered.map(l =>
               <li key={l.id}>{l.timestamp} · {l.orderText}</li>)}</ul> : <p>Ninguna</p>}
             {picked && <p>La selección pendiente no se aplicará al entregar.</p>}
-            {!hypothesis.trim() && <p>Elige o escribe una hipótesis para entregar.</p>}
-            <button className="primary" disabled={busy || !hypothesis.trim()}
+            {!provisional && !hypothesis.trim() && <p>Elige o escribe una hipótesis para entregar.</p>}
+            <button className="primary" disabled={busy || (!provisional && !hypothesis.trim())}
               onClick={() => registered.length && !picked ? deliver() : setWarning(true)}>Confirmar entrega</button>
           </section>
           {warning && <dialog ref={el => {if (el && !el.open) el.showModal()}} className="delivery-warning"
@@ -175,7 +186,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
           {tab === 1 && <div className="exams">{(Object.keys(exams) as (keyof typeof exams)[]).filter(k => !scene || patient.physicalExam[k] !== 'Sin datos en el pase.').map(k =>
             <button key={k} disabled={busy} onClick={() => examine(exams[k],patient.physicalExam[k])}>{exams[k]}</button>)}</div>}
           {tab === 2 && <>
-            {scene && <div className="order-kind">
+            {legacy && <div className="order-kind">
               <button aria-pressed={!treatment} onClick={() => setTreatment(false)}>Estudios</button>
               <button aria-pressed={treatment} onClick={() => setTreatment(true)}>Conductas</button>
             </div>}
@@ -185,10 +196,12 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
             <div>
               {patient.ordenes_disponibles?.estudios.filter(o => !!o.actionId === treatment).map(o => {
                 const existing = logs.find(l => l.orderId === o.id);
+                const prerequisite = provisional?.unlock?.[o.id];
+                const locked = prerequisite && !opened.includes(prerequisite);
                 const title = labels[o.id] || o.titulo;
-                return <button key={o.id} disabled={busy || !!(scene && treatment && (pending || (decided && !existing)))} onClick={() => existing ? show(existing)
+                return <button key={o.id} disabled={busy || locked || !!(scene && treatment && (pending || (decided && !existing)))} onClick={() => existing ? show(existing)
                   : order(resolveCatalogOrder(o),title)}>
-                  {title}<span>{existing ? treatment ? 'Registrada' : 'Resultado listo'
+                  {title}<span>{locked ? 'Abre la ecografía' : existing ? treatment ? 'Registrada' : 'Resultado listo'
                     : scene ? '' : o.tiempo_espera_min+' min · '+(o.costo_puntos ? '−'+o.costo_puntos : '0')}</span>
                 </button>;
               })}
@@ -212,7 +225,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
       {back}
       {screen === 'record' && <>
         <h1>Ficha y registro</h1>
-        <small>{last.timestamp} · Eficiencia {efficiency}/100</small>
+        <small>{last.timestamp}{!provisional && ' · Eficiencia '+efficiency+'/100'}</small>
         <h3>{patient.patientName} · {patient.age} años · {patient.gender}</h3>
         <p>{patient.chiefComplaint}</p>{monitor}
         <p>Presión arterial {vitals.bpSystolic}/{vitals.bpDiastolic} mmHg</p>
@@ -222,7 +235,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
           <p>{patient.currentSymptoms.associatedSymptoms.join(' · ')}</p>
         </details>
         <h2>{logs[0].timestamp} · {logs[0].orderText}</h2><p>{logs[0].responseText}</p>
-        <RecordLog speaker={scene?.speaker} logs={logs} messages={messages}/>
+        <RecordLog speaker={scene?.speaker} logs={visibleLogs} messages={messages}/>
       </>}
       {screen === 'result' && selected && <>
         <small>{selected.timestamp} · {selected.department}</small>
@@ -231,7 +244,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
         <StudyMedia key={selected.id} patient={patient} log={selected}/>
         {!scene && <p>{selected.waitTimeMin} min simulados · Coste de eficiencia {selected.cost}</p>}
       </>}
-      {scene && screen === 'solve' && <>
+      {legacy && screen === 'solve' && <>
         <h1>¿Qué sospechas y cuál es tu siguiente paso?</h1>
         <p>Elige o escribe. El plan no se ejecuta. Solo se puntúan las conductas ya realizadas.</p>
         {[{title:'Hipótesis',items:scene?.hypotheses || hypotheses,value:hypothesis,set:setHypothesis},
