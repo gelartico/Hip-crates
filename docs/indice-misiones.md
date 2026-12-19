@@ -14,8 +14,8 @@ Inventario por metadatos. 41 originales y 41 pares exactos por número y título
 
 | Nº | Original | Revisión emparejada | Estado |
 |---|---|---|---|
-| 01 | Enfermedades de la pleura | 01 · Enfermedades de la pleura (Modificaciones) | borrador |
-| 02 | Enfermedad pulmonar intersticial | 02 · Enfermedad pulmonar intersticial (Modificaciones) | borrador |
+| 01 | Enfermedades de la pleura | 01 · Enfermedades de la pleura (Modificaciones) | integrado |
+| 02 | Enfermedad pulmonar intersticial | 02 · Enfermedad pulmonar intersticial (Modificaciones) | integrado |
 | 03 | Cáncer de pulmón | 03 · Cáncer de pulmón (Modificaciones) | pendiente |
 | 04 | Neumonía (NAC, NAH y NAV) | 04 · Neumonía (NAC, NAH y NAV) (Modificaciones) | borrador |
 | 06 | Insuficiencia respiratoria aguda | 06 · Insuficiencia respiratoria aguda (Modificaciones) | pendiente |

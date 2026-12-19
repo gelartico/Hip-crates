@@ -7,6 +7,6 @@ const bundle = readdirSync('dist/assets').filter(f=>f.endsWith('.js'))
 assert.ok(bundle.includes('torax-pa-61f8fca5.png'));
 for (const {patient,scene} of respiratoryBank()) {
   for (const token of [patient.id,patient.title,patient.chiefComplaint,scene.outcome,...scene.interview.map(i=>i[2])]) {
-    assert.ok(!bundle.includes(token), 'Contenido de revisión en estudiantes: '+token);
+    assert.ok(bundle.includes(token), 'Falta contenido aprobado: '+token);
   }
 }

@@ -12,7 +12,7 @@ const systems = [
 
 // One explicit allowlist for both paths. Legacy modules and the review bank
 // are not student missions, even if they have a ClinicalCase.
-const enabled = [
+const original = [
   {id: respiratoryId, system:'Respiratorio', title:'Una puntada al respirar', difficulty:'Inicial'},
 ];
 
@@ -25,9 +25,14 @@ function savedChoice(): TutorialChoice | null {
   } catch { return null; }
 }
 
-export function Launch({patient, scene, start}: {
+export function Launch({patient, scene, start, approved, selectCase}: {
+  approved:ReturnType<typeof import('../data/drafts/respiratory').respiratoryBank>;
+  selectCase:(id:string)=>void;
   patient:ClinicalCase; scene?:Scenario; start:()=>void;
 }) {
+  const enabled = [...original,...approved.map(({patient,scene})=>({
+    id:patient.id,system:'Respiratorio',title:patient.title,difficulty:scene.difficulty,
+  }))];
   const [choice,setChoice] = useState(savedChoice);
   const [storageFailed,setStorageFailed] = useState(false);
   const [page,setPage] = useState<'home'|'tutorial'|'select'|'systems'|'cases'|'intake'>(scene ? 'intake' : 'home');
@@ -35,6 +40,7 @@ export function Launch({patient, scene, start}: {
   const [selected,setSelected] = useState<typeof enabled[number]>();
   const choose = (item:typeof enabled[number]) => {
     if (!choice) remember('skipped');
+    selectCase(item.id);
     setSelected(item);
     setPage('intake');
   };
@@ -55,7 +61,7 @@ export function Launch({patient, scene, start}: {
   const back = page === 'select' ? 'home' : page === 'cases' ? 'systems' : 'select';
   return <main className="report launch">
     {scene ? <a href={scene.provisional ? '?' : '?revision=04'}><ArrowLeft/> Panel docente</a> :
-      <button onClick={() => setPage(back)}><ArrowLeft size={18}/>
+      <button onClick={() => {selectCase(respiratoryId); setPage(back)}}><ArrowLeft size={18}/>
         {back === 'home' ? 'Portada' : back === 'systems' ? 'Volver a sistemas' : 'Volver al selector'}</button>}
     <small>{scene?.provisional ? 'Borrador · Respiratorio' : scene ? 'Borrador · '+scene.setting : 'Hipócrates · Guardia'}</small>
     {page === 'select' && <>
@@ -95,7 +101,7 @@ export function Launch({patient, scene, start}: {
         <small>{scene?.difficulty || selected?.difficulty} · {patient.age} años</small>
         <h2>{scene?.provisional ? patient.title : selected?.title || 'Pase de enfermería'}</h2>
         <p>{patient.chiefComplaint}</p>
-        {scene?.provisional && <p>{patient.gender === 'masculino' ? 'Hombre' : 'Mujer'} · TA {patient.initialVitals.bpSystolic}/{patient.initialVitals.bpDiastolic} · FC {patient.initialVitals.heartRate} · FR {patient.initialVitals.respRate} · SpO₂ {patient.initialVitals.oxygenSat} % al aire ambiente · {patient.initialVitals.temperature} °C</p>}
+        {(scene?.provisional || (!scene && patient.id!==respiratoryId)) && <p>{patient.gender === 'masculino' ? 'Hombre' : 'Mujer'} · TA {patient.initialVitals.bpSystolic}/{patient.initialVitals.bpDiastolic} · FC {patient.initialVitals.heartRate} · FR {patient.initialVitals.respRate} · SpO₂ {patient.initialVitals.oxygenSat} % al aire ambiente · {patient.initialVitals.temperature} °C</p>}
       </section>
       <button className="primary" onClick={() => {if (scene || selected) start()}}>Atender <ArrowRight/></button>
     </>}

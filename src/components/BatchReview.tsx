@@ -26,17 +26,17 @@ export function BatchReview({entry,logs,messages,hypothesis,retry}:{
   const plan = plans.find(o=>o.actionId===last?.actionId);
   const verdict = !plan ? 'sin responder' : accepted.includes(plan.actionId!) ? 'acertada' : 'no acertada';
   return <main className="report">
-    <small>{patient.title} · Rúbrica provisional</small>
+    <small>{patient.title} · {import.meta.env.BATCH_TWO ? 'Rúbrica provisional' : 'Entrega'}</small>
     <h1>Decisión clave · {verdict}</h1>
     <section><small>Hipótesis · No se califica</small><p>{hypothesis || 'Sin formular'}</p></section>
     <section><small>Conducta registrada</small><p>{plan?.titulo || 'Ninguna'}</p></section>
     <h2>Por qué importa</h2><p>{scene.outcome}</p>
     <details><summary>Criterio y fuentes</summary>
       <ul>{plans.filter(o=>accepted.includes(o.actionId!)).map(o=><li key={o.id}>{o.titulo}</li>)}</ul>
-      <p>{scene.evidence}</p><p>Validación docente pendiente.</p>
+      <p>{scene.evidence}</p>{import.meta.env.BATCH_TWO && <p>Validación docente pendiente.</p>}
     </details>
     <details><summary>Registro de la guardia</summary><RecordLog logs={logs} messages={messages}/></details>
     <button className="primary" onClick={retry}>Reintentar guardia</button>
-    <a href="?">← Volver a las seis guardias</a>
+    <a href="?">← {import.meta.env.BATCH_TWO ? 'Volver a las seis guardias' : 'Volver al inicio'}</a>
   </main>;
 }

@@ -17,7 +17,7 @@ with sync_playwright() as pw:
         def click(name):
             p.get_by_role('button',name=name,exact=True).first.click()
             assert not re.search(r'neumon[ií]|neumococ|pneumon|\bNAC\b', p.locator('body').inner_text(),re.I)
-        for name in ['Jugar guardia','Caso aleatorio','Atender','Estudios']:
+        for name in ['Jugar guardia','Elegir sistema','Respiratorio','Una puntada al respirar Inicial','Atender','Estudios']:
             click(name)
         p.locator('.choices button').filter(has_text='Hemograma').click()
         p.locator('.feedback button').click()

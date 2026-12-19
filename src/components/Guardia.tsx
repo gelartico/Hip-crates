@@ -112,5 +112,6 @@ export function Review({scene,patient, actions, messages, logs, previous, retry,
     </details>
     <details><summary>Registro de la guardia</summary><RecordLog speaker={scene?.speaker} logs={logs} messages={messages}/></details>
     <button className="primary" onClick={retry}><RotateCcw size={18}/> Reintentar guardia</button>
+    {!scene && <a href="?">← Volver al inicio</a>}
   </main>;
 }

@@ -38,17 +38,20 @@ Por favor, selecciona el módulo o especialidad que deseas practicar hoy:
 const route = import.meta.env.TEACHER_BUILD ? new URLSearchParams(location.search).get('revision') : null;
 const bank = import.meta.env.TEACHER_BUILD && route
   ? topic04(CLINICAL_CASES.find(c => c.id === respiratoryId)!) : [];
-const batch = import.meta.env.BATCH_TWO ? respiratoryBank() : [];
+const approved = respiratoryBank();
 const batchRoute = import.meta.env.BATCH_TWO ? new URLSearchParams(location.search).get('revision') : null;
-const entry = batch.find(item => item.patient.id === batchRoute);
-const review = entry || bank.find((_, i) => route === '04-' + (i+1));
-const scene = review?.scene;
+const teacherEntry = approved.find(item => item.patient.id === batchRoute);
+const review = teacherEntry || bank.find((_, i) => route === '04-' + (i+1));
+
 
 export default function App() {
+  const [selected,setSelected] = useState(respiratoryId);
+  const entry = teacherEntry || approved.find(item=>item.patient.id===selected);
+  const scene = entry?.scene || review?.scene;
   const session = useRef(0);
   const [casesList, setCasesList] = useState<ClinicalCase[]>(CLINICAL_CASES);
   const [currentCaseId, setCurrentCaseId] = useState<string>('caso_resp_001');
-  const activeCase = review?.patient || casesList.find((c) => c.id === currentCaseId) || casesList[0];
+  const activeCase = entry?.patient || review?.patient || casesList.find((c) => c.id === currentCaseId) || casesList[0];
 
   const [vitals, setVitals] = useState<VitalSigns>(activeCase.initialVitals);
   const [stage, setStage] = useState<ClinicalStage>('initial');
@@ -58,7 +61,7 @@ export default function App() {
   const [phase, setPhase] = useState<'receive' | 'attend' | 'review'>('receive');
   const [decision, setDecision] = useState<Decision>();
   const [previous, setPrevious] = useState<Attempt>();
-  const guard = !!review || activeCase.id === respiratoryId;
+  const guard = !!entry || !!review || activeCase.id === respiratoryId;
   const attending = !guard || phase === 'attend';
   React.useLayoutEffect(() => {
     window.scrollTo(0, 0);
@@ -519,18 +522,18 @@ export default function App() {
   };
 
   const recorded = scene ? administeredActions : nursingLogs.flatMap(l => l.actionId ? [l.actionId] : []);
-  if (import.meta.env.BATCH_TWO && !entry) return <BatchMenu bank={batch}/>;
+  if (import.meta.env.BATCH_TWO && !entry) return <BatchMenu bank={approved}/>;
   if (import.meta.env.TEACHER_BUILD && route === '04') return <Teacher bank={bank}/>;
 
   return (
     <div className="simulator bg-slate-950 text-slate-100 font-sans">
       <div className={guard ? "station-frame game" : "station-frame"}>
-      {guard && phase === 'receive' && <Launch scene={scene} patient={activeCase}
+      {guard && phase === 'receive' && <Launch approved={approved} selectCase={setSelected} scene={review?.scene} patient={activeCase}
         start={() => {
           handleResetCase();
           setPhase('attend');
         }} />}
-      {guard && phase === 'review' && decision && import.meta.env.BATCH_TWO && entry &&
+      {guard && phase === 'review' && decision && entry &&
         <BatchReview entry={entry} logs={nursingLogs} messages={patientMessages} hypothesis={decision.hypothesis}
           retry={() => {handleResetCase(); setPhase('attend')}}/>}
       {guard && phase === 'review' && decision && !entry && <Review scene={scene} vitals={vitals} decision={decision} patient={activeCase} actions={recorded}

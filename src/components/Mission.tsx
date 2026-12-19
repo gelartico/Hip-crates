@@ -125,7 +125,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
         <section>
           <div className="arrival">
             <img alt="" width="78" height="86" src="/paciente.svg"/>
-            <div><small>{scene ? 'Borrador · '+scene.setting : 'Box 01 · Enfermería'}</small><h1>Paciente de {patient.age} años</h1>
+            <div><small>{scene ? (provisional && !import.meta.env.BATCH_TWO ? scene.setting : 'Borrador · '+scene.setting) : 'Box 01 · Enfermería'}</small><h1>Paciente de {patient.age} años</h1>
               <p>{!scene && 'Ya está monitorizada.'} {patient.chiefComplaint}</p></div>
           </div>
           {monitor}
@@ -149,7 +149,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
           </section>
           <section ref={treatments}>
             <small>02 · Qué vas a hacer</small>
-            <p>{provisional ? 'Elige un plan y toca Registrar conducta.' : 'Elige y registra para aplicar. El coste de eficiencia no resta puntaje clínico.'}</p>
+            <p>{provisional ? 'Se evalúa solo el último plan registrado. Al registrar otro, reemplazas el anterior.' : 'Las conductas registradas se acumulan. Registra cada una por separado.'}</p>
             <ConductControls singlePlan={!!provisional} selected={choice} select={setChoice} register={apply} busy={busy}
               options={choices.filter(o => o.actionId).map(o => ({
                 id:o.id, title:labels[o.id] || o.titulo, registered:registered.some(l => l.actionId === o.actionId),
