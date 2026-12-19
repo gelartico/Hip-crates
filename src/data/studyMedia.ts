@@ -22,7 +22,26 @@ const batches: Media[][] = [[{
   report: 'Consolidación alveolar lobar en lóbulo inferior derecho (LID) con broncograma aéreo franco. Senos costofrénicos libres.',
   source: 'Proyección frontal PA · Simulación generada con OpenAI a partir del informe del caso.',
   src: '/estudios/torax-pa-61f8fca5.png',
-}]];
+}], [
+  {
+    caseId:'PLE-02', studyId:'eco', modality:'Ecografía', kind:'simulated',
+    finding:'abnormal', review:'approved', src:'/estudios/eco-5ccff717.png',
+    report:'Colección septada a la derecha.',
+    source:'Simulación con IA · Plano intercostal longitudinal derecho.',
+  },
+  {
+    caseId:'PAN-01', studyId:'us', modality:'Ecografía', kind:'simulated',
+    finding:'abnormal', review:'approved', src:'/estudios/eco-3e41bb49.png',
+    report:'Litiasis vesicular sin dilatación de la vía biliar.',
+    source:'Simulación con IA · Dos vistas longitudinales de vesícula y vía biliar.',
+  },
+  {
+    caseId:'PAN-02', studyId:'us', modality:'Ecografía', kind:'simulated',
+    finding:'abnormal', review:'approved', src:'/estudios/eco-4b378406.png',
+    report:'Vía biliar dilatada y cálculo en colédoco.',
+    source:'Simulación con IA · Eje largo oblicuo de la vía biliar.',
+  },
+]];
 declare const __LOCAL_STUDY__: Media | null;
 const local = typeof __LOCAL_STUDY__ !== 'undefined' ? __LOCAL_STUDY__ : null;
 

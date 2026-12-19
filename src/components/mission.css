@@ -190,19 +190,33 @@
 .practice .feedback + small,.practice .primary + div small {margin-top:12px}
 .practice .register-tip + button {scroll-margin-bottom:155px}
 .decision-panel .feedback {background:var(--wash);padding:14px;border-left-color:var(--petrol)}
-.study-empty,.study-media figcaption {padding:12px 0;font-weight:600}
+.feedback .ready-study {justify-content:space-between;gap:8px;font-size:16px}
+.ready-study strong {display:flex;align-items:center;color:var(--petrol);font-size:13px;flex:none}
+.study-result {margin-block:0;padding-top:0}
+.result-bar {position:sticky;top:0;z-index:2;display:flex;align-items:center;justify-content:space-between;
+  padding:6px 0;background:var(--paper);border-bottom:1px solid var(--rule)}
+.result-bar time {font-variant-numeric:tabular-nums;color:var(--muted);font-size:14px}
+.study-result .result-bar .back {margin:0}
+.game .study-result h1 {margin:22px 0 17px;font-size:clamp(30px,7vw,38px);text-wrap:pretty}
+.study-result .study-report {padding:18px 0}
+.game .study-report h2 {font:700 12px/1.5 system-ui;text-transform:uppercase;letter-spacing:.12em;color:var(--petrol);margin:0 0 7px}
+.study-report p {font-size:17px;line-height:1.55;margin:0}
+.study-report div {margin-top:16px}
+.study-result footer {padding-top:12px;border-top:1px solid var(--rule);color:var(--muted);font-size:13px;line-height:1.6}
+.study-empty {font-size:14px;color:var(--muted)}
 .study-media>button {display:block;width:100%;overflow:hidden;background:#101919;color:white}
 .study-media img {width:100%;display:block}
-.study-media span,.study-zoom>div:first-child {display:flex;align-items:center;gap:12px;justify-content:center}
-.study-media span {padding:12px}
+.study-media figcaption {display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0 8px;font-size:13px;color:var(--muted)}
+.study-media figcaption button {color:var(--petrol);padding:0 4px;flex:none;font-size:14px}
 .study-zoom[open] {display:flex;flex-direction:column;background:#080d0c;color:white;margin:auto;width:100%;max-width:900px;max-height:100dvh;padding:max(10px,env(safe-area-inset-top)) 10px max(10px,env(safe-area-inset-bottom))}
 .study-zoom::backdrop {background:#000d}
-.study-zoom>div:first-child {flex:none;padding-bottom:10px}
+.study-zoom>div:first-child {display:flex;align-items:center;gap:12px;flex:none;padding-bottom:10px}
 .study-zoom button {background:#203b35;color:white;min-width:48px;min-height:48px;font-size:23px}
-.study-zoom button:last-child {margin-left:auto}
+.study-zoom button:first-child {margin-right:auto;font-size:15px;padding:0 12px}
 .study-zoom .study-pan {overflow:auto;overscroll-behavior:contain;min-height:0}
 .study-pan img {max-width:none}
-.study-zoom p {flex:none;text-align:center}
+.study-zoom p {flex:none;text-align:center;font-size:13px;color:#d0dfda}
+@media(max-height:420px) {.study-zoom p {display:none}}
 html:has(.study-zoom[open]) {overflow:hidden}
 
 .game .faculty-filters {display:flex;flex-wrap:wrap;gap:6px;margin:22px 0 10px}

@@ -1,3 +1,5 @@
+import { respiratoryBank } from '../src/data/drafts/respiratory';
+import { approvedBank } from '../src/data/drafts/approved';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CLINICAL_CASES } from '../src/data/cases';
@@ -32,4 +34,28 @@ test('ECG solo admite trazados validados o de simulador. TC y VEDA se reconocen 
   assert.equal(studyResult(ecg,log,[signal])?.media,signal);
   const invalid = JSON.parse(JSON.stringify({...fixture,modality:'ECG'}));
   assert.equal(studyResult(ecg,log,[invalid])?.media,undefined);
+});
+
+test('Solo los cuatro estudios aprobados resuelven una imagen entre las 16 guardias', () => {
+  const matches:string[] = [];
+  const patients = [patient,...[...respiratoryBank(),...approvedBank()].map(entry=>entry.patient)];
+  assert.equal(patients.length,16);
+  for (const current of patients) {
+    for (const item of current.ordenes_disponibles.estudios) {
+      if (item.actionId) continue;
+      const entry = {...log,caseId:current.id,orderId:item.id,responseText:item.reporte};
+      const media = studyResult(current,entry)?.media;
+      if (!media) continue;
+      assert.equal(media.kind,'simulated');
+      assert.equal(media.review,'approved');
+      matches.push([current.id,item.id,media.src].join(':'));
+      assert.equal(studyResult(current,{...entry,responseText:'Informe modificado'})?.media,undefined);
+    }
+  }
+  assert.deepEqual(matches.sort(),[
+    'PAN-01:us:/estudios/eco-3e41bb49.png',
+    'PAN-02:us:/estudios/eco-4b378406.png',
+    'PLE-02:eco:/estudios/eco-5ccff717.png',
+    'caso_resp_001:rx_torax_pneumo:/estudios/torax-pa-61f8fca5.png',
+  ]);
 });

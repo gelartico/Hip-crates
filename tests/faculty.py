@@ -61,7 +61,7 @@ def run(p,i,data):
         assert report not in body.inner_text()
         p.locator('.feedback button').click()
         expect(p.locator('.subpage')).to_contain_text(report)
-        assert not p.locator('.study-media').count()
+        expect(p.locator('.study-media')).to_have_count(1 if (i==3 and n==1) or (i==4 and n==2) else 0)
         check()
         click('Volver al box')
     for j,plan in enumerate([main,alt,*wrong,None]):

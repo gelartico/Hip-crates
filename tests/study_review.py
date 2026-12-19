@@ -34,7 +34,7 @@ with sync_playwright() as pw:
         p.locator('.study-media>button img').evaluate('img => img.decode()')
         assert images
         if student:
-            expect(p.locator('figcaption')).to_have_text('RX · Imagen simulada')
+            expect(p.locator('figcaption span')).to_have_text('RX · Imagen simulada')
         if os.getenv('CAPTURE') and w==390:
             p.screenshot(path=os.getenv('CAPTURE')+'/resultado.png',full_page=True)
         click('Ampliar imagen')

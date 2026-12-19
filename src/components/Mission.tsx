@@ -76,7 +76,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
   const study = last.tipo === 'imagen' || last.tipo === 'valores';
   const show = (l:NursingLogEntry) => {
     const id = l.orderId;
-    if (provisional && id) setOpened(prev=>[...new Set([...prev,id])]);
+    if (id) setOpened(prev=>[...new Set([...prev,id])]);
     setSelected(l);
     setScreen('result');
   };
@@ -84,8 +84,8 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
   const choices = patient.ordenes_disponibles.estudios;
   const actions = logs.filter(l => l.actionId);
   const registered = provisional ? actions.slice(-1) : actions;
-  const visibleLogs = provisional ? logs.map(l => l.orderId && !l.actionId && !opened.includes(l.orderId)
-    ? {...l,responseText:'Resultado listo. Ábrelo en Estudios.'} : l) : logs;
+  const visibleLogs = logs.map(l => l.orderId && !l.actionId && !opened.includes(l.orderId)
+    ? {...l,responseText:'Resultado listo. Ábrelo en Estudios.'} : l);
   const picked = choices.find(o => o.id === choice && o.actionId);
   const apply = () => {
     if (!picked || busy || registered.some(l => l.actionId === picked.actionId)) return;
@@ -131,7 +131,10 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
           {monitor}
           {tab !== 3 && (current || (messages.length === 1 && logs.length === 1)) && <div aria-live="polite" className="feedback" key={last.id+msg.id}>
             {latestOrder ? study ?
-              <button onClick={() => show(last)}><FlaskConical/><span><small>Resultado listo</small>{last.orderText}</span><ChevronRight/></button>
+              <button className="ready-study" onClick={() => show(last)}>
+                <span><small>Resultado listo</small>{last.orderText}</span>
+                <strong>Ver resultado <ChevronRight size={16}/></strong>
+              </button>
               : <><small>{last.orderText}</small><p>{last.responseText}</p><b>{last.changes}</b></>
               : messages.length === 1 ? <><small>Tu misión</small><p>{scene ? scene.difficulty+' · '+scene.objective : 'Descubre por qué le falta el aire y decide cómo atenderla. Cuando tengas una hipótesis, toca Decidir.'}</p></>
               : <><small>{busy ? 'Escuchando…' : msg.isPhysicalExam ? 'Exploración de ingreso' : msg.type === 'treatment' ? 'Conducta' : scene?.speaker || 'Paciente'}</small>
@@ -192,7 +195,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
             </div>}
             <p>{scene ? treatment ? pending ? 'Antes de decidir, consulta en Estudios · '+required.titulo
               : decided ? 'Decisión registrada. Puedes revisarla en la ficha.' : 'Elige una sola conducta para este intento.'
-              : 'Toca para consultar el informe.' : 'Minutos y coste de eficiencia. No restan puntaje clínico.'}</p>
+              : 'Solicita un estudio y toca «Ver resultado».' : 'Minutos y coste de eficiencia. No restan puntaje clínico.'}</p>
             <div>
               {patient.ordenes_disponibles?.estudios.filter(o => !!o.actionId === treatment).map(o => {
                 const existing = logs.find(l => l.orderId === o.id);
@@ -201,8 +204,8 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
                 const title = labels[o.id] || o.titulo;
                 return <button key={o.id} disabled={busy || locked || !!(scene && treatment && (pending || (decided && !existing)))} onClick={() => existing ? show(existing)
                   : order(resolveCatalogOrder(o),title)}>
-                  {title}<span>{locked ? 'Abre la ecografía' : existing ? treatment ? 'Registrada' : 'Resultado listo'
-                    : scene ? '' : o.tiempo_espera_min+' min · '+(o.costo_puntos ? '−'+o.costo_puntos : '0')}</span>
+                  {title}<span>{locked ? 'Abre la ecografía' : existing ? treatment ? 'Registrada' : 'Ver resultado'
+                    : scene ? 'Solicitar' : o.tiempo_espera_min+' min · '+(o.costo_puntos ? '−'+o.costo_puntos : '0')}</span>
                 </button>;
               })}
             </div>
@@ -221,8 +224,8 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
         <nav>{navigation.map(([title,Icon],i) => <button key={title} aria-pressed={tab===i} onClick={() => setTab(i)}>
           <Icon size={21}/>{title}</button>)}</nav>
       </div>
-    </> : <div className="subpage">
-      {back}
+    </> : <div className={screen==='result' ? 'subpage study-result' : 'subpage'}>
+      {screen==='result' ? <div className="result-bar">{back}<time>{selected?.timestamp}</time></div> : back}
       {screen === 'record' && <>
         <h1>Ficha y registro</h1>
         <small>{last.timestamp}{!provisional && ' · Eficiencia '+efficiency+'/100'}</small>
@@ -238,11 +241,18 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
         <RecordLog speaker={scene?.speaker} logs={visibleLogs} messages={messages}/>
       </>}
       {screen === 'result' && selected && <>
-        <small>{selected.timestamp} · {selected.department}</small>
-        <h1>{selected.orderText}</h1><p>{selected.responseText}</p><b>{selected.changes}</b>
-        {Object.entries(selected.valores || {}).map(([name,value]) => <section key={name}><small>{name}</small><p>{value}</p></section>)}
+        <h1>{selected.orderText}</h1>
         <StudyMedia key={selected.id} patient={patient} log={selected}/>
-        {!scene && <p>{selected.waitTimeMin} min simulados · Coste de eficiencia {selected.cost}</p>}
+        <section className="study-report">
+          <h2>Informe</h2>
+          <p>{selected.responseText}</p>
+          {selected.changes && <b>{selected.changes}</b>}
+          {Object.entries(selected.valores || {}).map(([name,value]) =>
+            <div key={name}><small>{name}</small><p>{value}</p></div>)}
+        </section>
+        <footer>{selected.department}
+          {!scene && <div>{selected.waitTimeMin} min simulados · Coste de eficiencia {selected.cost}</div>}
+        </footer>
       </>}
       {legacy && screen === 'solve' && <>
         <h1>¿Qué sospechas y cuál es tu siguiente paso?</h1>
@@ -256,7 +266,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
         <button className="primary" disabled={!plan.trim() || !hypothesis.trim()}
           onClick={() => submit({plan,hypothesis})}>Confirmar entrega <ArrowRight size={18}/></button>
       </>}
-      {back}
+      {screen !== 'result' && back}
     </div>}
   </main>;
 }

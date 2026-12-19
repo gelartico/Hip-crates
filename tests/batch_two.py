@@ -56,7 +56,7 @@ def play(p, i, case):
         p.locator('.feedback button').click()
         check()
         expect(body).to_contain_text(report)
-        assert not p.locator('.study-media').count()
+        expect(p.locator('.study-media')).to_have_count(1 if i==1 and n==1 else 0)
         click('Volver al box')
         if i==1 and n==1:
             expect(orders.last).to_be_enabled()
