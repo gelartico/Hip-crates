@@ -63,7 +63,7 @@ export function Launch({patient, scene, start, approved, selectCase}: {
     {scene ? <a href={scene.provisional ? '?' : '?revision=04'}><ArrowLeft/> Panel docente</a> :
       <button onClick={() => {selectCase(respiratoryId); setPage(back)}}><ArrowLeft size={18}/>
         {back === 'home' ? 'Portada' : back === 'systems' ? 'Volver a sistemas' : 'Volver al selector'}</button>}
-    <small>{scene?.provisional ? 'Borrador · Respiratorio' : scene ? 'Borrador · '+scene.setting : 'Hipócrates · Guardia'}</small>
+    <small>{scene?.provisional ? 'Borrador · Revisión docente' : scene ? 'Borrador · '+scene.setting : 'Hipócrates · Guardia'}</small>
     {page === 'select' && <>
       <h1>Elige tu guardia</h1>
       {storageFailed && <p>No se pudo guardar tu preferencia en este navegador.</p>}
@@ -98,10 +98,11 @@ export function Launch({patient, scene, start, approved, selectCase}: {
     {(scene || selected) && page === 'intake' && <>
       <h1>Recibir paciente</h1>
       <section>
-        <small>{scene?.difficulty || selected?.difficulty} · {patient.age} años</small>
+        <small>{scene?.difficulty || selected?.difficulty}{!scene?.intake && " · "+patient.age+" años"}</small>
         <h2>{scene?.provisional ? patient.title : selected?.title || 'Pase de enfermería'}</h2>
         <p>{patient.chiefComplaint}</p>
-        {(scene?.provisional || (!scene && patient.id!==respiratoryId)) && <p>{patient.gender === 'masculino' ? 'Hombre' : 'Mujer'} · TA {patient.initialVitals.bpSystolic}/{patient.initialVitals.bpDiastolic} · FC {patient.initialVitals.heartRate} · FR {patient.initialVitals.respRate} · SpO₂ {patient.initialVitals.oxygenSat} % al aire ambiente · {patient.initialVitals.temperature} °C</p>}
+        {scene?.intake && <p>{scene.intake}</p>}
+        {!scene && patient.id!==respiratoryId && <p>{patient.gender === 'masculino' ? 'Hombre' : 'Mujer'} · TA {patient.initialVitals.bpSystolic}/{patient.initialVitals.bpDiastolic} · FC {patient.initialVitals.heartRate} · FR {patient.initialVitals.respRate} · SpO₂ {patient.initialVitals.oxygenSat} % al aire ambiente · {patient.initialVitals.temperature} °C</p>}
       </section>
       <button className="primary" onClick={() => {if (scene || selected) start()}}>Atender <ArrowRight/></button>
     </>}

@@ -10,3 +10,11 @@ for (const {patient,scene} of respiratoryBank()) {
     assert.ok(bundle.includes(token), 'Falta contenido aprobado: '+token);
   }
 }
+
+import { facultyBank } from '../src/data/drafts/faculty';
+for (const {patient,card,route} of facultyBank()) {
+  for (const token of [patient.id,patient.title,patient.chiefComplaint,card.expected,card.alternative,
+    card.distractor,card.outcome,card.check,route]) {
+    assert.ok(!bundle.includes(token),'Borrador en la compilación estudiantil: '+token);
+  }
+}

@@ -2,6 +2,7 @@ import type { AvailableOrder, ClinicalCase } from '../../types/clinical';
 
 type Interview = [question: string, match: RegExp, answer: string];
 export interface Scenario {
+  intake?:string;
   provisional?: { accepted:string[]; unlock?:Record<string,string> };
   setting: string;
   difficulty: string;

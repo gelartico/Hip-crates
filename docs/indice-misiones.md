@@ -1,6 +1,6 @@
 # Banco de guardias · Índice de avance
 
-Inventario por metadatos. 41 originales y 41 pares exactos por número y título en «Modificaciones». La carpeta «modificaciones» en minúscula no devolvió archivos. Cada fila cuenta una sola vez. Se consultaron los pares 01, 02 y 04. No se presume que una revisión sustituya al original.
+Inventario por metadatos. 41 originales y 41 pares exactos por número y título en «Modificaciones». La carpeta «modificaciones» en minúscula no devolvió archivos. Cada fila cuenta una sola vez. Se consultaron los pares 01, 02, 04, 08, 37 y 51. No se presume que una revisión sustituya al original.
 
 **Estados** · pendiente → borrador → revisado → integrado. Revisado requiere revisión clínica. Integrado requiere incorporación al juego habitual. El estado corresponde a la tanda completa de cada fila.
 
@@ -26,7 +26,7 @@ Inventario por metadatos. 41 originales y 41 pares exactos por número y título
 | Nº | Original | Revisión emparejada | Estado |
 |---|---|---|---|
 | 07 | Electrocardiograma (ECG) normal | 07 · Electrocardiograma (ECG) normal (Modificaciones) | pendiente |
-| 08 | Hipotensión arterial y síncope | 08 · Hipotensión arterial y síncope (Modificaciones) | pendiente |
+| 08 | Hipotensión arterial y síncope | 08 · Hipotensión arterial y síncope (Modificaciones) | borrador |
 | 09 | Infarto agudo de miocardio (IAM) | 09 · Infarto agudo de miocardio (IAM) (Modificaciones) | pendiente |
 | 14 | Endocarditis infecciosa, inmune y marántica | 14 · Endocarditis infecciosa, inmune y marántica (Modificaciones) | pendiente |
 | 16 | Emergencias hipertensivas | 16 · Emergencias hipertensivas (Modificaciones) | pendiente |
@@ -48,7 +48,7 @@ Inventario por metadatos. 41 originales y 41 pares exactos por número y título
 |---|---|---|---|
 | 49 | Enfermedad de Parkinson, demencias y síndrome de Guillain-Barré | 49 · Enfermedad de Parkinson, demencias y síndrome de Guillain-Barré (Modificaciones) | pendiente |
 | 50 | Enfermedades neuromusculares (SGB, Miastenia Gravis, ELA y Síndrome Cordonal Posterior) | 50 · Enfermedades neuromusculares (SGB, Miastenia Gravis, ELA y Síndrome Cordonal Posterior) (Modificaciones) | pendiente |
-| 51 | Accidente cerebrovascular (ACV) | 51 · Accidente cerebrovascular (ACV) (Modificaciones) | pendiente |
+| 51 | Accidente cerebrovascular (ACV) | 51 · Accidente cerebrovascular (ACV) (Modificaciones) | borrador |
 | 52 | Cefaleas e hipertensión intracraneana | 52 · Cefaleas e hipertensión intracraneana (Modificaciones) | pendiente |
 | 53 | Síndrome cerebeloso y síndrome vestibular (vértigo) | 53 · Síndrome cerebeloso y síndrome vestibular (vértigo) (Modificaciones) | pendiente |
 | 54 | Síndrome meníngeo y meningitis | 54 · Síndrome meníngeo y meningitis (Modificaciones) | pendiente |
@@ -61,7 +61,7 @@ Inventario por metadatos. 41 originales y 41 pares exactos por número y título
 | 20 | Hipertensión portal, síndrome hepatopulmonar e hipertensión portopulmonar | 20 · Hipertensión portal, síndrome hepatopulmonar e hipertensión portopulmonar (Modificaciones) | pendiente |
 | 34 y 36 | Enfermedades del esófago y enfermedad por reflujo gastroesofágico (ERGE) | 34 y 36 · Enfermedades del esófago y enfermedad por reflujo gastroesofágico (ERGE) (Modificaciones) | pendiente |
 | 35 | Hemorragia digestiva alta no variceal | 35 · Hemorragia digestiva alta no variceal (Modificaciones) | pendiente |
-| 37 | Pancreatitis aguda | 37 · Pancreatitis aguda (Modificaciones) | pendiente |
+| 37 | Pancreatitis aguda | 37 · Pancreatitis aguda (Modificaciones) | borrador |
 | 38 | Síndrome de malabsorción, enfermedad celíaca, enfermedad de Whipple y diarrea en VIH | 38 · Síndrome de malabsorción, enfermedad celíaca, enfermedad de Whipple y diarrea en VIH (Modificaciones) | pendiente |
 | 39 | Cáncer del tubo digestivo, hígado, páncreas y vesícula biliar | 39 · Cáncer del tubo digestivo, hígado, páncreas y vesícula biliar (Modificaciones) | pendiente |
 | 41 | Colopatías inflamatorias, enfermedad diverticular y megacolon tóxico | 41 · Colopatías inflamatorias, enfermedad diverticular y megacolon tóxico (Modificaciones) | pendiente |

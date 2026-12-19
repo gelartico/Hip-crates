@@ -96,7 +96,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
   const required = scene && choices.find(o => o.id === scene.requiredStudy);
   const pending = required && !logs.some(l => l.orderId === required.id);
   const decided = scene && logs.some(l => choices.some(o => o.actionId && o.id === l.orderId));
-  const monitor = <Monitor intubated={!!provisional || scene?.speaker === 'Enfermería'} vitals={vitals} initial={patient.initialVitals}/>;
+  const monitor = scene?.intake ? <p className="faculty-intake">{scene.intake}</p> : <Monitor intubated={!!provisional || scene?.speaker === 'Enfermería'} vitals={vitals} initial={patient.initialVitals}/>;
   const back = <button className="back" onClick={() => setScreen('play')}><ArrowLeft size={18}/> Volver al box</button>;
   useLayoutEffect(() => {
     window.scrollTo(0,0);
@@ -125,7 +125,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
         <section>
           <div className="arrival">
             <img alt="" width="78" height="86" src="/paciente.svg"/>
-            <div><small>{scene ? (provisional && !import.meta.env.BATCH_TWO ? scene.setting : 'Borrador · '+scene.setting) : 'Box 01 · Enfermería'}</small><h1>Paciente de {patient.age} años</h1>
+            <div><small>{scene ? (provisional && !import.meta.env.FACULTY ? scene.setting : 'Borrador · '+scene.setting) : 'Box 01 · Enfermería'}</small><h1>Paciente de {patient.age} años</h1>
               <p>{!scene && 'Ya está monitorizada.'} {patient.chiefComplaint}</p></div>
           </div>
           {monitor}
@@ -226,9 +226,9 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
       {screen === 'record' && <>
         <h1>Ficha y registro</h1>
         <small>{last.timestamp}{!provisional && ' · Eficiencia '+efficiency+'/100'}</small>
-        <h3>{patient.patientName} · {patient.age} años · {patient.gender}</h3>
+        <h3>{patient.patientName} · {patient.age} años{!scene?.intake && ' · '+patient.gender}</h3>
         <p>{patient.chiefComplaint}</p>{monitor}
-        <p>Presión arterial {vitals.bpSystolic}/{vitals.bpDiastolic} mmHg</p>
+        {!scene?.intake && <p>Presión arterial {vitals.bpSystolic}/{vitals.bpDiastolic} mmHg</p>}
         <details><summary>Antecedentes y síntomas de ingreso</summary>
           {Object.values(patient.history).filter(h => h !== 'Sin datos en el pase.').map(h => <p key={h}>{h}</p>)}
           <p>{patient.currentSymptoms.onset} {[patient.currentSymptoms.painLocation,patient.currentSymptoms.painQuality,patient.currentSymptoms.painIrradiation].filter(v => v !== 'Sin datos en el pase.').join(' ')}</p>

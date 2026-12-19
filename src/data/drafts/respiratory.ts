@@ -1,10 +1,11 @@
 import type { AvailableOrder, ClinicalCase } from '../../types/clinical';
 import { option, type Scenario } from './topic04';
 
-type Draft = {
+export type Draft = {
+  system?:ClinicalCase['clinicalModule']; speaker?:string; intake?:string;
   id:string; title:string; difficulty:'Inicial'|'Intermedio'|'Avanzado';
   age:number; gender:ClinicalCase['gender']; complaint:string;
-  vitals:[number,number,number,number,number,number];
+  vitals?:[number,number,number,number,number,number];
   interview:Scenario['interview']; exam:Partial<ClinicalCase['physicalExam']>;
   studies:[string,string,string,AvailableOrder['modality']?][];
   unlock?:Record<string,string>;
@@ -13,8 +14,8 @@ type Draft = {
 };
 
 const missing = 'Sin datos en el pase.';
-function mission(d:Draft) {
-  const [bpSystolic,bpDiastolic,heartRate,respRate,oxygenSat,temperature] = d.vitals;
+export function mission(d:Draft) {
+  const [bpSystolic,bpDiastolic,heartRate,respRate,oxygenSat,temperature] = d.vitals ?? Array<number>(6).fill(NaN);
   const studies = d.studies.map(([id,title,report,modality]) => {
     const item = option(id,title,report);
     if (modality) {
@@ -25,7 +26,7 @@ function mission(d:Draft) {
     return item;
   });
   const patient:ClinicalCase = {
-    id:d.id, code:d.id, title:d.title, clinicalModule:'respiratorio',
+    id:d.id, code:d.id, title:d.title, clinicalModule:d.system ?? 'respiratorio',
     age:d.age, gender:d.gender, patientName:'Paciente', colorTheme:'blue', chiefComplaint:d.complaint,
     history:{hypertension:missing, smoking:missing, allergies:missing, medications:missing, pastSurgeries:missing, familyHistory:missing},
     currentSymptoms:{painLocation:missing,painQuality:missing,painIrradiation:missing,painIntensity:0,
@@ -43,7 +44,7 @@ function mission(d:Draft) {
     debriefNotes:{clinicalPearl:d.outcome,guidelineReference:d.evidence,keyPitfalls:[]},
   };
   const scene = {
-    setting:d.title,difficulty:d.difficulty,speaker:'Paciente',interview:d.interview,
+    setting:d.title,difficulty:d.difficulty,intake:d.intake,speaker:d.speaker ?? 'Paciente',interview:d.interview,
     objective:'Investiga el cuadro y registra tu plan en Decidir.',
     hypotheses:d.hypotheses,plans:[],requiredStudy:'',evidence:d.evidence,outcome:d.outcome,
     provisional:{accepted:d.accepted,unlock:d.unlock},

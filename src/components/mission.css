@@ -204,3 +204,10 @@
 .study-pan img {max-width:none}
 .study-zoom p {flex:none;text-align:center}
 html:has(.study-zoom[open]) {overflow:hidden}
+
+.game .faculty-filters {display:flex;flex-wrap:wrap;gap:6px;margin:22px 0 10px}
+.faculty-filters button {padding:8px 13px;border:1px solid var(--rule)}
+.faculty-case {border-top:1px solid var(--rule);padding-top:18px}
+.game .faculty-case .option {margin-bottom:0;justify-content:space-between}
+.faculty-case summary {color:var(--petrol);font-size:14px}
+.faculty-intake {background:var(--ink);color:var(--paper);padding:12px 14px;font-weight:600;font-variant-numeric:tabular-nums}

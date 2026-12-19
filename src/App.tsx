@@ -7,6 +7,7 @@ import { changes, type Decision, Review, respiratoryId, type Attempt } from './c
 import { topic04, interviewAnswer } from './data/drafts/topic04';
 import { Launch } from './components/Launch';
 import { respiratoryBank } from './data/drafts/respiratory';
+import { facultyBank } from './data/drafts/faculty';
 import { BatchMenu, BatchReview } from './components/BatchReview';
 import { Teacher } from './components/Teacher';
 import { Mission } from './components/Mission';
@@ -39,8 +40,9 @@ const route = import.meta.env.TEACHER_BUILD ? new URLSearchParams(location.searc
 const bank = import.meta.env.TEACHER_BUILD && route
   ? topic04(CLINICAL_CASES.find(c => c.id === respiratoryId)!) : [];
 const approved = respiratoryBank();
-const batchRoute = import.meta.env.BATCH_TWO ? new URLSearchParams(location.search).get('revision') : null;
-const teacherEntry = approved.find(item => item.patient.id === batchRoute);
+const batchRoute = import.meta.env.FACULTY ? new URLSearchParams(location.search).get('revision') : null;
+const faculty = import.meta.env.FACULTY ? facultyBank() : [];
+const teacherEntry = faculty.find(item => item.route === batchRoute);
 const review = teacherEntry || bank.find((_, i) => route === '04-' + (i+1));
 
 
@@ -522,7 +524,7 @@ export default function App() {
   };
 
   const recorded = scene ? administeredActions : nursingLogs.flatMap(l => l.actionId ? [l.actionId] : []);
-  if (import.meta.env.BATCH_TWO && !entry) return <BatchMenu bank={approved}/>;
+  if (import.meta.env.FACULTY && !entry) return <BatchMenu bank={faculty}/>;
   if (import.meta.env.TEACHER_BUILD && route === '04') return <Teacher bank={bank}/>;
 
   return (
