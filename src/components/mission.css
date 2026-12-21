@@ -34,7 +34,8 @@
 .mission header,.arrival,.hint,.controls form,.grade {display:flex;align-items:center;gap:10px}
 .mission header {padding:9px var(--pad);border-bottom:1px solid var(--rule);gap:4px;font-size:13px}
 .mission header button:first-of-type {width:44px}
-.mission header img {margin-right:auto}
+.mission header .brand-home {display:grid;place-items:center;min-width:44px;min-height:44px;margin-right:auto;border-radius:8px;flex-shrink:0}
+.mission header .brand-home:focus-visible {outline:2px solid var(--petrol);outline-offset:2px}
 .game header .primary {width:auto;font-size:14px;padding:0 14px;margin-left:9px;min-height:44px}
 .play-area {padding:20px var(--pad);display:grid;gap:16px}
 .arrival {gap:14px;margin-bottom:16px;font-size:14px}

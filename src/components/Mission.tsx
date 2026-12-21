@@ -33,7 +33,7 @@ const plans = ['Dar soporte respiratorio','Tratar la infección','Controlar fieb
 type Props = {
   scene?: Scenario;
   patient: ClinicalCase; vitals: VitalSigns; messages: ChatMessage[]; logs: NursingLogEntry[];
-  busy:boolean; efficiency:number; send:(text:string) => void; examine:(title:string, finding:string) => void;
+  busy:boolean; efficiency:number; canLeave:() => boolean; send:(text:string) => void; examine:(title:string, finding:string) => void;
   order:(resolution:OrderResolution, title:string) => void; submit:(decision:Decision) => void;
 };
 
@@ -47,7 +47,7 @@ export function Monitor({vitals, initial, intubated}: {intubated?:boolean; vital
   </div>;
 }
 
-export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send,examine,order,submit}:Props) {
+export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,canLeave,send,examine,order,submit}:Props) {
   const provisional = scene?.provisional;
   const legacy = scene && !provisional;
   const [opened,setOpened] = useState<string[]>([]);
@@ -115,7 +115,13 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,send
   return <main className="mission" ref={root}>
     {screen === 'play' ? <>
       <header>
-        <img src="/hipocrates.svg" width="32" height="38" alt="Hipócrates"/>
+        <a className="brand-home" href={window.location.pathname} aria-label="Hipócrates: volver al inicio"
+          onClick={event => {
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            if (!canLeave()) event.preventDefault();
+          }}>
+          <img src="/hipocrates.svg" width="32" height="38" alt=""/>
+        </a>
         <button aria-label="Cómo jugar" onClick={() => setGuide(!guide)}><CircleHelp size={20}/></button>
         <button onClick={() => setScreen('record')}><ClipboardList size={17}/> Ficha y registro</button>
         {legacy ? <button className="primary" disabled={busy} onClick={() => setScreen('solve')}>Resolver <ArrowRight size={16}/></button>

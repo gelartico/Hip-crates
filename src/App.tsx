@@ -547,7 +547,7 @@ export default function App() {
         }}/>}
       {guard && attending && <Mission scene={scene} patient={activeCase} vitals={vitals}
         messages={patientMessages} logs={nursingLogs} busy={isSimulating} send={handleSendPatientMessage}
-        efficiency={efficiencyPoints}
+        efficiency={efficiencyPoints} canLeave={canLeave}
         order={handleOrderProcessed} submit={answer => { setDecision(answer); setPhase('review'); }}
         examine={(title, finding) => setPatientMessages(prev => [...prev, {
           id: crypto.randomUUID(), sender: 'system', text: title + ' · ' + finding,

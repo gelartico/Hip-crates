@@ -16,7 +16,8 @@ export function StudyMedia({patient,log}:{patient:ClinicalCase;log:NursingLogEnt
   const study = studyResult(patient,log);
   if (!study) return null;
   const media = study.media;
-  if (!media || failed) return <p className="study-empty">{study.modality} · Imagen no disponible</p>;
+  if (!media) return <p className="study-empty">{study.modality} · Solo informe. Este estudio no tiene imagen adjunta.</p>;
+  if (failed) return <p className="study-empty" role="status">{study.modality} · La imagen no pudo cargarse. Puedes leer el informe debajo.</p>;
   const label = {
     simulated:'Imagen simulada', licensed:'Imagen docente',
     'signal-simulator':'Trazado simulado', 'validated-trace':'Trazado validado',
