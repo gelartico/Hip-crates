@@ -226,3 +226,15 @@ html:has(.study-zoom[open]) {overflow:hidden}
 .game .faculty-case .option {margin-bottom:0;justify-content:space-between}
 .faculty-case summary {color:var(--petrol);font-size:14px}
 .faculty-intake {background:var(--ink);color:var(--paper);padding:12px 14px;font-weight:600;font-variant-numeric:tabular-nums}
+
+.game .choices .suggested {margin:5px 0 0;color:var(--muted)}
+.mission .interview-reply {border:1px solid #accabc;border-left:4px solid var(--petrol);background:#edf5ea;border-radius:12px;padding:14px;scroll-margin-top:10px}
+.interview-reply p {font:normal 19px/1.4 Georgia,serif}
+.game .controls .ask-patient {background:#fffdf7;border:1.5px solid var(--petrol);border-radius:17px;padding:4px;gap:2px}
+.game .ask-patient input {border:none;background:transparent;min-width:0;outline:none}
+.game .ask-patient input::placeholder {color:#48635c}
+.game .ask-patient:focus-within {outline:3px solid #99ceba;outline-offset:1px}
+.game .controls .ask-patient button {background:var(--petrol);color:white;width:48px;height:48px;flex:none}
+.game .controls .ask-patient button:disabled {background:#dceae3;color:#48746b;opacity:1}
+.mission[data-short]:has(.ask-patient input:focus) .interview-reply {font-size:15px;padding:8px 12px}
+.mission[data-short]:has(.ask-patient input:focus) .interview-reply p {font:inherit}

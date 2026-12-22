@@ -15,8 +15,14 @@ test('Panel docente separado, tres guardias por módulo y enlaces neutrales', ()
     assert.match(route,/^guardia-\d$/);
     assert.match(scene.evidence,/§/);
     assert.doesNotMatch(patient.title,/síncope|pancreatitis|ACV|hemorragia|colangitis/i);
-    for(const [q,,answer] of scene.interview) assert.equal(interviewAnswer(scene,q),answer);
-    assert.match(interviewAnswer(scene,'¿Tiene alergias?'),/No hay información/);
+    for(const [q,,answer] of scene.interview){
+      const reply=interviewAnswer(scene,q);
+      if(patient.id==='PAN-03' && answer.includes('pancreatitis')){
+        assert.match(reply,/cuatro días/);
+        assert.doesNotMatch(reply,/pancreatitis/i);
+      }else assert.equal(reply,answer);
+    }
+    assert.match(interviewAnswer(scene,'¿Tiene alergias?'),/no lo sé con seguridad|no lo sabemos|no consta/);
     for(const order of patient.ordenes_disponibles.estudios) {
       const result = resolveCatalogOrder(order);
       if (order.tipo==='tratamiento') {

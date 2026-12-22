@@ -202,7 +202,7 @@ def run(browser, width, height, profile):
     p.route('**/api/chat',lambda r:r.fulfill(json={'reply':'Aplicada','actionDetected':'oxygen_therapy','vitalUpdates':{'oxygenSat':96}}))
     field.fill('Indico oxígeno')
     click('Preguntar')
-    expect(p.locator('.feedback')).to_contain_text('toca Aplicar')
+    expect(p.locator('.feedback')).to_contain_text('no lo sé con seguridad')
     expect(p.locator('.telemetry')).to_contain_text('91')
     click('Estudios')
     p.locator('.choices button').filter(has_text='Hemograma').click()

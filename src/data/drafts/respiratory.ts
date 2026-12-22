@@ -44,7 +44,7 @@ export function mission(d:Draft) {
     debriefNotes:{clinicalPearl:d.outcome,guidelineReference:d.evidence,keyPitfalls:[]},
   };
   const scene = {
-    setting:d.title,difficulty:d.difficulty,intake:d.intake,speaker:d.speaker ?? 'Paciente',interview:d.interview,
+    caseId:d.id,setting:d.title,difficulty:d.difficulty,intake:d.intake,speaker:d.speaker ?? 'Paciente',interview:d.interview,
     objective:'Investiga el cuadro y registra tu plan en Decidir.',
     hypotheses:d.hypotheses,plans:[],requiredStudy:'',evidence:d.evidence,outcome:d.outcome,
     provisional:{accepted:d.accepted,unlock:d.unlock},

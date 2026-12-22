@@ -19,7 +19,7 @@ export default defineConfig(({mode}) => {
   return {
     define: {
       // Never connect this isolated UX preview to the student database.
-      ...(process.env.VERCEL_GIT_COMMIT_REF==='preview/decidir-recompensa' && process.env.VERCEL_ENV==='preview'
+      ...(['preview/decidir-recompensa','preview/entrevista-natural'].includes(process.env.VERCEL_GIT_COMMIT_REF??'') && process.env.VERCEL_ENV==='preview'
         ? {'import.meta.env.VITE_SUPABASE_URL':'undefined','import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY':'undefined'}:{}),
       'import.meta.env.FACULTY': JSON.stringify(faculty), __LOCAL_STUDY__: JSON.stringify(candidate), 'import.meta.env.TEACHER_BUILD': JSON.stringify(teacherBuild)},
     plugins: [react(), tailwindcss()],

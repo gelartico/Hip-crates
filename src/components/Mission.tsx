@@ -9,7 +9,7 @@ import { metrics, RecordLog, type Decision } from './Guardia';
 import { useKeyboard } from './useKeyboard';
 
 const legacyTabs = [
-  ['Hablar', MessagesSquare, 'Toca una pregunta o escribe la tuya.'],
+  ['Hablar', MessagesSquare, 'Escribe tu pregunta o prueba una sugerencia.'],
   ['Explorar', Stethoscope, 'Elige qué parte del examen revisar.'],
   ['Ordenar', FlaskConical, 'Pide un estudio o indica una conducta.'],
 ] as const;
@@ -69,9 +69,12 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,canL
   const [hypothesis, setHypothesis] = useState('');
   const [plan, setPlan] = useState('');
   const root = useRef<HTMLElement>(null);
+  const question=useRef<HTMLInputElement>(null);
+  const response=useRef<HTMLDivElement>(null);
   useKeyboard(root);
   const last = logs.at(-1)!;
-  const msg = messages.at(-1)!;
+  const recent=tab===0 ? messages.filter(m=>m.type==='anamnesis').at(-1) : undefined;
+  const msg = recent || messages.at(-1)!;
   const latestOrder = logs.length > 1 && last.afterMessages === messages.length;
   const study = last.tipo === 'imagen' || last.tipo === 'valores';
   const show = (l:NursingLogEntry) => {
@@ -80,7 +83,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,canL
     setSelected(l);
     setScreen('result');
   };
-  const current = latestOrder ? tab === 2 : tab === (msg.isPhysicalExam ? 1 : 0);
+  const current = !!recent || (latestOrder ? tab === 2 : tab === (msg.isPhysicalExam ? 1 : 0));
   const choices = patient.ordenes_disponibles.estudios;
   const actions = logs.filter(l => l.actionId);
   const registered = provisional ? actions.slice(-1) : actions;
@@ -101,7 +104,9 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,canL
     window.scrollTo(0,0);
   }, [screen,tab]);
   useLayoutEffect(() => {
-    if (tab !== 3) window.scrollTo(0,0);
+    if(recent && question.current===document.activeElement){
+      response.current?.scrollIntoView({block:'start'});
+    }else if (tab !== 3) window.scrollTo(0,0);
   }, [last.id,msg.id]);
   useLayoutEffect(() => {
     if (warning) root.current?.querySelector<HTMLButtonElement>('.delivery-warning button')?.focus();
@@ -130,8 +135,8 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,canL
               <p>{!scene && 'Ya está monitorizada.'} {patient.chiefComplaint}</p></div>
           </div>
           {monitor}
-          {tab !== 3 && (current || (messages.length === 1 && logs.length === 1)) && <div aria-live="polite" className="feedback" key={last.id+msg.id}>
-            {latestOrder ? study ?
+          {tab !== 3 && (current || (messages.length === 1 && logs.length === 1)) && <div ref={response} aria-live="polite" className={recent?"feedback interview-reply":"feedback"} key={last.id+msg.id}>
+            {latestOrder && !recent ? study ?
               <button className="ready-study" onClick={() => show(last)}>
                 <span><small>Resultado listo</small>{last.orderText}</span>
                 <strong>Ver resultado <ChevronRight size={16}/></strong>
@@ -177,6 +182,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,canL
           </dialog>}
         </section> : <section className="choices">
           {guide && <div className="hint"><span>{navigation[tab][2]}</span><button onClick={() => setGuide(false)}>Saltar</button></div>}
+          {tab === 0 && <small className="suggested">Preguntas sugeridas</small>}
           {tab === 0 && (scene?.interview.map(([q]) => q) || questions).map(q => <button key={q} disabled={busy} onClick={() => send(q)}>
             {q}<ChevronRight size={17}/></button>)}
           {tab === 1 && <div className="exams">{(Object.keys(exams) as (keyof typeof exams)[]).filter(k => !scene || patient.physicalExam[k] !== 'Sin datos en el pase.').map(k =>
@@ -217,13 +223,15 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,canL
         </section>}
       </div>
       <div className="controls input-dock">
-        {tab === 0 && <form onSubmit={e => {
+        {tab === 0 && <form className="ask-patient" onSubmit={e => {
           e.preventDefault();
-          if (!busy && draft.trim()) {send(draft); setDraft('')}
+          if (!busy && draft.trim()) {send(draft); setDraft(''); question.current?.focus({preventScroll:true})}
         }}>
-          <input placeholder="Escribe una pregunta…" aria-label="Pregunta libre" value={draft}
+          <input ref={question} maxLength={500} autoComplete="off" autoCapitalize="sentences" placeholder="Escribe una pregunta…" aria-label="Pregunta libre" value={draft}
             onChange={e => setDraft(e.target.value)} enterKeyHint="send"/>
-          <button type="submit" aria-label="Preguntar" disabled={busy || !draft.trim()}><Send size={20}/></button>
+          <button type="submit" onMouseDown={e=>{
+            if(document.activeElement===question.current)e.preventDefault();
+          }} aria-label="Preguntar" disabled={busy || !draft.trim()}><Send size={20}/></button>
         </form>}
         {tab===3 && <button className="primary finalize" disabled={busy}
           onClick={()=>registered.length && hypothesis.trim()?deliver():setWarning(true)}>Finalizar guardia <ArrowRight size={18}/></button>}

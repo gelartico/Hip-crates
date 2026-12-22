@@ -36,7 +36,7 @@ def play(p, i, case):
     expect(body).to_contain_text('Recibir paciente')
     check()
     click('Atender')
-    ask('¿Tiene alergias?', 'No hay información')
+    ask('¿Tiene alergias?', 'no lo sé con seguridad')
     assert clue not in body.inner_text()
     ask(question, clue)
     click('Explorar')

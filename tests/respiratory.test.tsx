@@ -11,7 +11,7 @@ test('Seis catálogos con claves válidas y respuestas locales', () => {
     assert.equal(new Set(orders.map(o=>o.id)).size,orders.length);
     for (const id of scene.provisional.accepted) assert.ok(orders.some(o=>o.actionId===id));
     for (const [question,,answer] of scene.interview) assert.equal(interviewAnswer(scene,question),answer);
-    assert.match(interviewAnswer(scene,'¿Qué grupo sanguíneo tiene?'), /No hay información/);
+    assert.match(interviewAnswer(scene,'¿Qué grupo sanguíneo tiene?'), / no lo sé con seguridad/);
   }
 });
 test('Los antecedentes dirigidos requieren la pregunta pertinente', () => {

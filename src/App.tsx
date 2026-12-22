@@ -9,6 +9,7 @@ import { CLINICAL_CASES } from './data/cases';
 import { VitalSigns, ClinicalStage, ChatMessage, NursingLogEntry, ClinicalCase } from './types/clinical';
 import { Header } from './components/Navigation/Header';
 import { changes, type Decision, Review, respiratoryId, type Attempt } from './components/Guardia';
+import {interview,type Context} from './interview/answer';
 import { topic04, interviewAnswer } from './data/drafts/topic04';
 import { Launch } from './components/Launch';
 import { respiratoryBank } from './data/drafts/respiratory';
@@ -58,6 +59,7 @@ export default function App() {
   const scene = entry?.scene || review?.scene;
   const run = useRef<Game|null>(null);
   const session = useRef(0);
+  const conversation = useRef<Context|undefined>(undefined);
   const [casesList, setCasesList] = useState<ClinicalCase[]>(CLINICAL_CASES);
   const [currentCaseId, setCurrentCaseId] = useState<string>('caso_resp_001');
   const activeCase = entry?.patient || review?.patient || casesList.find((c) => c.id === currentCaseId) || casesList[0];
@@ -199,6 +201,7 @@ export default function App() {
     setEfficiencyPoints(100);
     setElapsedMinutes(0);
     session.current++;
+    conversation.current=undefined;
     setIsSimulating(false);
     setPatientMessages([getInitialMessage(selectedCase)]);
     setNursingLogs(getInitialNursingLogs());
@@ -215,6 +218,7 @@ export default function App() {
     setEfficiencyPoints(100);
     setElapsedMinutes(0);
     session.current++;
+    conversation.current=undefined;
     setIsSimulating(false);
     setPatientMessages([getInitialMessage(activeCase)]);
     setNursingLogs(getInitialNursingLogs());
@@ -230,6 +234,7 @@ export default function App() {
     setEfficiencyPoints(100);
     setElapsedMinutes(0);
     session.current++;
+    conversation.current=undefined;
     setIsSimulating(false);
     setPatientMessages([getInitialMessage(newCase)]);
     setNursingLogs(getInitialNursingLogs());
@@ -245,6 +250,7 @@ export default function App() {
     setEfficiencyPoints(100);
     setElapsedMinutes(0);
     session.current++;
+    conversation.current=undefined;
     setIsSimulating(false);
     setPatientMessages([getInitialMessage(newCase)]);
     setNursingLogs(getInitialNursingLogs());
@@ -255,11 +261,14 @@ export default function App() {
   // ========================================================
   const handleSendPatientMessage = async (text: string) => {
     if (!text.trim() || isSimulating) return;
-    if (scene) {
-      setPatientMessages(prev => [...prev,
-        {id:crypto.randomUUID(), sender:'student', text, timestamp:'08:00'},
-        {id:crypto.randomUUID(), sender:'system', text:interviewAnswer(scene,text), timestamp:'08:00'},
-      ]);
+    if (guard) {
+      const result = scene && !scene.provisional
+        ? {text:interviewAnswer(scene,text),context:undefined}
+        : interview({caseId:activeCase.id,speaker:scene?.speaker,interview:scene?.interview},text,conversation.current);
+      conversation.current=result.context;
+      const message:ChatMessage={id:crypto.randomUUID(),sender:'student',text:text.trim(),timestamp:'08:00'};
+      const reply:ChatMessage={id:crypto.randomUUID(),sender:'system',type:'anamnesis',text:result.text,timestamp:'08:00'};
+      setPatientMessages(prev=>[...prev,message,reply]);
       return;
     }
     if (!guard && /^(?:m[oó]dulo )?(?:[1-5](?:️⃣)?|respiratorio|cardio|neuro|digestivo|hip[oó]crates elige|aleatorio|sorpresa)$/i.test(text.trim()) && !canLeave()) return;
@@ -311,9 +320,6 @@ export default function App() {
       }
 
       if (requestSession !== session.current) return;
-      if (guard && (result.selectedCaseId || result.isWelcomeStage)) {
-        result = {reply:'La guardia sigue activa. Pregúntame por mis síntomas.'};
-      }
       let speaker = activeCase;
       if (result.isWelcomeStage) {
         setIsWelcomeModalOpen(true);
@@ -335,12 +341,6 @@ export default function App() {
         }
       }
 
-      // Student interview text cannot administer treatment or affect the monitor.
-      if (guard && !scene && !result.selectedCaseId) {
-        result = {reply: result.actionDetected
-          ? 'Para aplicar una conducta, ve a Decidir y toca Aplicar en su tarjeta.'
-          : result.reply};
-      }
       if (result.vitalUpdates) {
         setVitals((prev) => ({
           ...prev,
@@ -356,10 +356,6 @@ export default function App() {
         setAdministeredActions((prev) => [...prev, result.actionDetected]);
       }
 
-      // Keep the diagnosis out of generated patient speech as well as the visible interview.
-      if (guard && !result.selectedCaseId && /neumon[ií]|neumococ|pneumon|\bNAC\b/i.test(result.reply)) {
-        result.reply = activeCase.chiefComplaint;
-      }
       const robodocMessage: ChatMessage = {
         id: `msg-${Date.now()}-robodoc`,
         sender: 'robodoc',

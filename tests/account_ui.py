@@ -48,7 +48,12 @@ with sync_playwright() as pw:
     click('Respiratorio')
     click('Cada noche me cuesta acostarme Inicial')
     click('Atender')
+    payloads=[]
+    p.on('request',lambda r:payloads.append((r.url,r.post_data or '')))
     click('Hablar')
+    p.get_by_label('Pregunta libre').fill('¿Se agita? pruebaEntrevistaLocal')
+    click('Preguntar')
+    expect(p.locator('.interview-reply')).to_contain_text('aire')
     p.locator('.choices > button').first.click()
     click('Explorar')
     click('Pulmones')
@@ -146,4 +151,5 @@ with sync_playwright() as pw:
     p.once('dialog',lambda dialog:dialog.accept())
     click('Eliminar cuenta')
     expect(p.get_by_text('Jugar como invitado')).to_be_visible()
+    assert not any('/api/chat' in url or 'pruebaEntrevistaLocal' in url+body for url,body in payloads)
     print('WebKit: signup, profile, reload, seven attempts, ranking, history, UBA, sign out/in, erase OK')
