@@ -40,6 +40,7 @@ def run(browser, width, height, profile):
                              'screen':{'width':width,'height':height}}, reduced_motion='reduce' if width == 320 else 'no-preference')
     p.set_default_timeout(4000)
     p.goto(os.getenv('BASE_URL', 'http://localhost:3000'), wait_until='domcontentloaded')
+    p.get_by_role('button',name='Jugar como invitado').first.click()
     def click(label):
         p.get_by_role('button', name=label, exact=True).first.click()
 
@@ -48,9 +49,9 @@ def run(browser, width, height, profile):
         assert not re.search(r'neumon[ií]|neumococ|pneumon|\bNAC\b', p.locator('body').inner_text(), re.I)
         assert p.evaluate('document.scrollingElement.scrollWidth <= innerWidth')
 
-    p.locator('.cover section').evaluate("el => el.style.paddingBlock = '60vh'")
-    check_end(p, '.cover button', long=True)
-    p.locator('.cover section').evaluate('el => el.style.removeProperty("padding-block")')
+    p.locator('.welcome').evaluate("el => el.style.paddingBlock = '60vh'")
+    check_end(p, '.progress-link', long=True)
+    p.locator('.welcome').evaluate('el => el.style.removeProperty("padding-block")')
     hidden_diagnosis()
     click('Jugar guardia')
     selector(p)

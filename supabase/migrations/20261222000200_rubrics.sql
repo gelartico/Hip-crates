@@ -1,0 +1,17 @@
+insert into hip_private.rubrics(case_id,version,system_id,cumulative,options,accepted) values
+('caso_resp_001','831a815-v1','respiratorio',true,array['oxygen_therapy','antibiotic_therapy','antipyretic_therapy','premature_discharge_pneumonia'],array['oxygen_therapy','antibiotic_therapy','antipyretic_therapy']),
+('PLE-01','831a815-v1','respiratorio',false,array['puncture','volume','conditional'],array['volume','conditional']),
+('PLE-02','831a815-v1','respiratorio',false,array['drain','wait','team','home'],array['drain','team']),
+('PLE-03','831a815-v1','respiratorio',false,array['close','repeat','tissue','scope'],array['tissue','scope']),
+('EPI-01','831a815-v1','respiratorio',false,array['obstruction','integrate','close'],array['integrate']),
+('EPI-02','831a815-v1','respiratorio',false,array['avoid','image','unchanged','assess'],array['avoid','assess']),
+('EPI-03','831a815-v1','respiratorio',false,array['age','continue','review'],array['review']),
+('SIN-01','831a815-v1','cardio',false,array['main','other','equivalent'],array['main','equivalent']),
+('SIN-02','831a815-v1','cardio',false,array['other','equivalent','main'],array['main','equivalent']),
+('SIN-03','831a815-v1','cardio',false,array['equivalent','main','other'],array['main','equivalent']),
+('PAN-01','831a815-v1','digestivo',false,array['other2','main','other','equivalent'],array['main','equivalent']),
+('PAN-02','831a815-v1','digestivo',false,array['other','equivalent','main'],array['main','equivalent']),
+('PAN-03','831a815-v1','digestivo',false,array['equivalent','main','other'],array['main','equivalent']),
+('ACV-01','831a815-v1','neuro',false,array['main','other','equivalent'],array['main','equivalent']),
+('ACV-02','831a815-v1','neuro',false,array['other','equivalent','main'],array['main','equivalent']),
+('ACV-03','831a815-v1','neuro',false,array['equivalent','main','other'],array['main','equivalent']);

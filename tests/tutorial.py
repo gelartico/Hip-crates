@@ -61,6 +61,7 @@ def verify(p, url):
     requests = []
     p.on('request', lambda r: requests.append(r.url) if '/api/' in r.url else None)
     p.goto(url, wait_until='domcontentloaded')
+    p.get_by_role('button',name='Jugar como invitado').first.click()
     p.set_default_timeout(6000)
 
     def click(name):
@@ -131,6 +132,7 @@ if __name__ == '__main__':
         for old in (False, True):
             p = b.new_page(**profile)
             p.goto(url)
+            p.get_by_role('button',name='Jugar como invitado').first.click()
             if old:
                 p.evaluate("localStorage.setItem('hipocrates.tutorial.v1','complete')")
                 p.reload()

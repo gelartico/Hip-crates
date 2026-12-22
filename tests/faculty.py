@@ -92,6 +92,7 @@ with sync_playwright() as pw:
     requests=[]
     p.on('request',lambda r: requests.append(r.url) if 'gemini' in r.url or 'generativelanguage' in r.url else None)
     p.goto(os.getenv('BASE_URL','http://127.0.0.1:4102'))
+    if os.getenv('STUDENT')=='1': p.get_by_role('button',name='Jugar como invitado').first.click()
     for i,case in enumerate(cases):
         if (not os.getenv('GROUP') or i//3==int(os.environ['GROUP'])) and i+1 >= int(os.getenv('START','1')):
             run(p,i,case)

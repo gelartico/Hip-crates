@@ -11,7 +11,7 @@ export default defineConfig(({mode}) => {
   const teacherBuild = process.env.VERCEL
     ? process.env.VERCEL_ENV === 'preview' &&
       process.env.VERCEL_GIT_COMMIT_REF === 'borrador/banco-respiratorio-04'
-    : mode === 'revision' || mode === 'development';
+    : mode === 'revision';
   // A local reviewer supplies an external manifest and image. Never read
   // these files on Vercel, including on protected preview deployments.
   const manifest = !process.env.VERCEL && mode === 'study-review' && process.env.STUDY_REVIEW;

@@ -30,6 +30,7 @@ def verify(page,data,width):
     page.on('request', lambda r: requests.append(r.url) if '/estudios/' in r.url else None)
     url=os.environ['BASE_URL']
     page.goto(url)
+    page.get_by_role('button',name='Jugar como invitado').first.click()
     assert page.url.rstrip('/')==url.rstrip('/')
     for name in ['Jugar guardia','Elegir sistema',system]:
         tap(name)

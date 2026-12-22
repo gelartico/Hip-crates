@@ -3,7 +3,8 @@ import { Tutorial, type TutorialChoice } from './Tutorial';
 import { RotateCcw, GraduationCap, ArrowLeft, ArrowRight, Brain, ChevronRight, HeartPulse, Hospital, Layers, Shuffle, Stethoscope, Wind } from 'lucide-react';
 import type { ClinicalCase } from '../types/clinical';
 import type { Scenario } from '../data/drafts/topic04';
-import { Reception, respiratoryId } from './Guardia';
+import { Dashboard, type Page } from '../account/Dashboard';
+import { respiratoryId } from './Guardia';
 
 const systems = [
   ['Respiratorio', Wind], ['Cardiovascular', HeartPulse], ['Neurológico', Brain],
@@ -37,7 +38,7 @@ export function Launch({patient, scene, start, approved, selectCase}: {
   const intake = scene?.intake ?? approved.find(m=>m.patient.id===patient.id)?.scene.intake;
   const [choice,setChoice] = useState(savedChoice);
   const [storageFailed,setStorageFailed] = useState(false);
-  const [page,setPage] = useState<'home'|'tutorial'|'select'|'systems'|'cases'|'intake'>(scene ? 'intake' : 'home');
+  const [page,setPage] = useState<Page|'tutorial'|'systems'|'cases'|'intake'>(scene ? 'intake' : 'home');
   const [system,setSystem] = useState('');
   const [selected,setSelected] = useState<typeof enabled[number]>();
   const choose = (item:typeof enabled[number]) => {
@@ -59,9 +60,9 @@ export function Launch({patient, scene, start, approved, selectCase}: {
     setPage('select');
   }
   if (page === 'tutorial') return <Tutorial patient={patient} finish={finish}/>;
-  if (page === 'home') return <Reception start={() => setPage('select')}/>;
+
   const back = page === 'select' ? 'home' : page === 'cases' ? 'systems' : 'select';
-  return <main className="report launch">
+  const menu = <main className="report launch">
     {(import.meta.env.FACULTY || import.meta.env.TEACHER_BUILD) && scene ? <a href={scene.provisional ? '?' : '?revision=04'}><ArrowLeft/> Panel docente</a> :
       <button onClick={() => {selectCase(respiratoryId); setPage(back)}}><ArrowLeft size={18}/>
         {back === 'home' ? 'Portada' : back === 'systems' ? 'Volver a sistemas' : 'Volver al selector'}</button>}
@@ -109,4 +110,6 @@ export function Launch({patient, scene, start, approved, selectCase}: {
       <button className="primary" onClick={() => {if (scene || selected) start()}}>Atender <ArrowRight/></button>
     </>}
   </main>;
+  if(page==='intake'||page==='systems'||page==='cases') return menu;
+  return <Dashboard page={page} catalog={enabled} go={tab=>{selectCase(respiratoryId);setPage(tab)}}>{menu}</Dashboard>;
 }

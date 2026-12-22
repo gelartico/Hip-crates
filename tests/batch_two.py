@@ -95,6 +95,7 @@ with sync_playwright() as pw:
     requests=[]
     p.on('request',lambda r: requests.append(r.url) if 'gemini' in r.url or 'generativelanguage' in r.url else None)
     p.goto(os.getenv('BASE_URL','http://127.0.0.1:4103'))
+    p.get_by_role('button',name='Jugar como invitado').first.click()
     for i,case in enumerate(cases):
         play(p,i,case)
     assert not requests

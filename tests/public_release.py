@@ -9,6 +9,7 @@ with sync_playwright() as pw:
     assert not p.context.cookies()
     p.set_default_timeout(8000)
     p.goto(url)
+    p.get_by_role('button',name='Jugar como invitado').first.click()
     assert p.url.rstrip('/') == url.rstrip('/')
     def click(name):
         p.get_by_role('button', name=name, exact=True).first.click()

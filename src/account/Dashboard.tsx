@@ -1,0 +1,119 @@
+import { useState,useEffect,type ReactNode } from 'react';
+import { ArrowRight, Award, ChartNoAxesCombined, Flame, GraduationCap, Home, ShieldCheck, Stethoscope, Trophy, UserRound } from 'lucide-react';
+import { useAccount } from './Session';
+import { Avatar,Profile } from './Profile';
+import { stats,zone } from './stats';
+import { rpc,type Position } from './backend';
+
+export type Catalog={id:string;title:string;system:string}[];
+export type Page='home'|'select'|'ranking'|'profile'|'progress';
+type Navigate=(page:Page)=>void;
+const links=[['home','Inicio',Home],['select','Guardias',Stethoscope],['ranking','Ranking',Trophy],['profile','Perfil',UserRound]] as const;
+
+function League({go}:{go:Navigate}){
+  const {profile}=useAccount();
+  const [period,setPeriod]=useState('month');
+  const [scope,setScope]=useState('global');
+  const [board,setBoard]=useState<Position[]>();
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>{
+    if(!profile?.competing)return;
+    let current=true;
+    setBoard(undefined);setFailed(false);
+    rpc<Position[]>('league',{period,scope}).then(rows=>{if(current)setBoard(rows)})
+      .catch(()=>{if(current)setFailed(true)});
+    return ()=>{current=false};
+  },[period,scope,profile]);
+  const mine=board?.find(row=>row.mine);
+  return <>
+    <small>Temporadas · Hora argentina</small><h1>Ranking</h1>
+    <p>Cada guardia aporta hasta 100 XP según los criterios cumplidos. Solo suma tu mejor intento por caso en cada temporada.</p>
+    {!profile?.competing?<div className="empty"><Trophy size={36}/>
+      <h2>{profile?'Tu participación es opcional':'Modo invitado'}</h2>
+      <p>{profile?'Activa la participación en tu perfil para comparar tus resultados.':'Solo las cuentas que eligen participar entran en el ranking.'}</p>
+      <button className="outline" onClick={()=>go('profile')}>Ir al perfil</button></div>
+    :<>
+      <div className="filters">
+        <label>Temporada<select value={period} onChange={e=>setPeriod(e.target.value)}>
+          <option value="month">Mensual</option><option value="year">Anual</option></select></label>
+        <label>Grupo<select value={scope} onChange={e=>setScope(e.target.value)}>
+          <option value="global">Global</option><option value="school">Universidad</option>
+          {profile.campus&&<option value="campus">Sede</option>}</select></label>
+      </div>
+      <small>{new Date().toLocaleDateString('es-AR',{timeZone:zone,month:period==='month'?'long':undefined,year:'numeric'})}</small>
+      {failed?<p role="alert">No se pudo cargar el ranking.</p>:!board?<p>Consultando posiciones…</p>:<>
+        <div className="league"><Trophy/><b>{mine?'Tu posición · '+mine.place+'º':'Sin posición todavía'}</b><span>{mine&&mine.points+' XP'}</span></div>
+        {!board.length?<p>Aún no hay entregas en este grupo.</p>:<><h2>Primeros puestos</h2>
+          {board.slice(0,10).map(row=><div className={'line '+(row.mine?'is-me':'')} key={row.handle}>
+            <b>{row.place}º</b><span>{row.handle}{row.mine?' · Tú':''}</span><b>{row.points} XP</b></div>)}</>}
+      </>}
+    </>}
+  </>;
+}
+
+function Progress({catalog,go}:{catalog:Catalog;go:Navigate}){
+  const {history,profile}=useAccount();
+  const {level,xp,performance,streak,mastered}=stats(history);
+  return <>
+    <small>Trayectoria personal</small><h1>Mi progreso</h1>
+    {!profile?<div className="empty"><GraduationCap size={36}/><h2>Práctica como invitado</h2>
+      <p>Necesitas una cuenta para guardar el historial y sumar experiencia.</p></div>:<>
+      <section className="level"><div><span>Nivel {level}</span><b>{xp} XP</b></div>
+        <progress value={xp%300} max={300}/><p>{300-xp%300} XP para subir de nivel</p></section>
+      <div className="stats"><div><strong>{history.length}</strong>Guardias</div>
+        <div><strong>{performance===null?'—':performance+'%'}</strong>Rendimiento</div>
+        <div><strong><Flame size={19}/>{streak}</strong>Días de racha</div></div>
+      <p>El rendimiento promedia los criterios cumplidos en todos tus intentos. La experiencia personal suma solo tu mejor resultado histórico por caso, hasta 100 XP por guardia.</p>
+      <h2>Dominio por sistema</h2>
+      <p>Consigue la insignia al completar todos los casos del sistema con todos sus criterios.</p>
+      {[...new Set(catalog.map(c=>c.system))].map(system=>{
+        const list=catalog.filter(c=>c.system===system);
+        const count=list.filter(c=>mastered.has(c.id)).length;
+        const score=stats(history.filter(r=>list.some(c=>c.id===r.case_id))).performance;
+        return <div key={system} className="line">{count===list.length?<ShieldCheck aria-label="Dominado"/>:<Award className="locked"/>}
+          <span>{system}<small>{count} de {list.length} dominadas</small></span><b>{score===null?'—':score+'%'}</b></div>;
+      })}
+      <h2>Historial</h2>
+      {!history.length && <p>Tu primera guardia aparecerá aquí al entregarla.</p>}
+      {history.map(r=><div className="line" key={r.id}>
+        <span>{catalog.find(c=>c.id===r.case_id)?.title??r.case_id}
+          <small>{new Date(r.finished_at).toLocaleString('es-AR',{dateStyle:'short',timeStyle:'short',timeZone:zone})} · {r.outcome}</small></span>
+        <b>{r.passed}/{r.criteria}</b></div>)}
+    </>}
+    <button className="primary" onClick={()=>go('select')}>Jugar guardia <ArrowRight/></button>
+  </>;
+}
+
+export function Dashboard({page,go,catalog,children}:{page:Page;go:Navigate;catalog:Catalog;children:ReactNode}){
+  const {profile,history,refresh}=useAccount();
+  const [failed,setFailed]=useState(false);
+  useEffect(()=>{
+    if(page==='progress')refresh().catch(()=>setFailed(true));
+  },[page]);
+  const {xp,level}=stats(history);
+  return <div className="account shell">
+    <div className="shell-body">
+      <div className="mast">
+        <button onClick={()=>go('home')} aria-label="Hipócrates: inicio"><img width="32" alt="" src="/hipocrates.svg"/>Hipócrates</button>
+        <button onClick={()=>go('profile')}>{profile?.alias??'Invitado'} <Avatar index={profile?.avatar??0}/></button>
+      </div>
+      {page==='select'?children:<main className="hub">
+        {page==='home'&&<>
+          <section className="welcome">
+            <small>Simulador clínico · {catalog.length} guardias</small>
+            <h1>Tu próxima guardia empieza aquí</h1>
+            <img className="hospital" src="/guardia.svg" alt=""/>
+            <button className="primary" onClick={()=>go('select')}>Jugar guardia <ArrowRight/></button>
+          </section>
+          <button className="progress-link" onClick={()=>go('progress')}><ChartNoAxesCombined/>
+            <span>Mi progreso<small>{profile?'Nivel '+level+' · '+xp+' XP':'Conoce cómo avanzar'}</small></span><ArrowRight size={19}/></button>
+        </>}
+        {page==='profile'&&<Profile/>}
+        {page==='progress'&&<>{failed&&<p>No se pudo actualizar el historial.</p>}<Progress catalog={catalog} go={go}/></>}
+        {page==='ranking'&&<League go={go}/>}
+      </main>}
+    </div>
+    <nav aria-label="Principal" className="bottom">{links.map(([tab,name,Icon])=>
+      <button key={tab} aria-current={page===tab||page==='progress'&&tab==='home'?'page':undefined} onClick={()=>go(tab)}><Icon size={21}/>{name}</button>)}</nav>
+  </div>
+}

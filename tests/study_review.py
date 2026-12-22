@@ -14,6 +14,7 @@ with sync_playwright() as pw:
         images=[]
         p.on('request',lambda r:images.append(r.url) if asset in r.url else None)
         p.goto(os.getenv('BASE_URL','http://localhost:3022'))
+        p.get_by_role('button',name='Jugar como invitado').first.click()
         def click(name):
             p.get_by_role('button',name=name,exact=True).first.click()
             assert not re.search(r'neumon[ií]|neumococ|pneumon|\bNAC\b', p.locator('body').inner_text(),re.I)

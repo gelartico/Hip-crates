@@ -10,6 +10,7 @@ with sync_playwright() as pw:
 
     def open_guard(title):
         page.goto(base)
+        if page.get_by_role('button',name='Jugar como invitado').is_visible(): page.get_by_role('button',name='Jugar como invitado').first.click()
         for name in ('Jugar guardia', 'Elegir sistema', 'Respiratorio'):
             page.get_by_role('button', name=name, exact=True).tap()
         page.get_by_role('button', name=re.compile(title)).tap()

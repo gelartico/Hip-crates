@@ -92,7 +92,7 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,canL
     order(resolveCatalogOrder(picked),labels[picked.id] || picked.titulo);
     setChoice('');
   };
-  const deliver = () => submit({hypothesis:hypothesis.trim(), plan:registered.map(l => l.orderText).join(' · ')});
+  const deliver = () => { setWarning(false); submit({hypothesis:hypothesis.trim(), plan:registered.map(l => l.orderText).join(' · ')}); };
   const required = scene && choices.find(o => o.id === scene.requiredStudy);
   const pending = required && !logs.some(l => l.orderId === required.id);
   const decided = scene && logs.some(l => choices.some(o => o.actionId && o.id === l.orderId));

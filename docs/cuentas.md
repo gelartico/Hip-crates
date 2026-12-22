@@ -1,0 +1,27 @@
+# Hipócrates · Piloto de cuentas
+
+La rama `preview/cuentas-progreso` parte de la versión estudiantil `831a815`. El acceso de invitado funciona sin Supabase. Sus partidas no entran en la base ni se pueden importar al ranking.
+
+## Activar una vista previa aislada
+
+1. En un proyecto **Supabase Free de pruebas** vacío, ejecuta en SQL Editor los dos archivos de `supabase/migrations` en orden de nombre. Usa un proyecto distinto para producción solo después de aprobar el piloto. Mantén expuesto únicamente el esquema de la aplicación `public` en la Data API, nunca `hip_private` ni `auth`. No habilites inicios anónimos de Supabase.
+2. En Vercel, copia el dominio estable de **la rama** de prueba. En Supabase → Authentication → URL Configuration configura Site URL y Redirect URLs con ese origen HTTPS y barra final. No añadas comodines, parámetros de invitación ni la URL de producción. Abre la app desde ese mismo dominio. Para un enlace temporal de otro dominio de despliegue, autoriza explícitamente ese origen solo durante la prueba y retíralo al finalizar.
+3. En Google Cloud → Google Auth Platform configura audiencia y usuarios de prueba. Crea un cliente OAuth de aplicación web, con el origen autorizado de la vista previa sin barra final y el URI de redirección exacto que muestra Supabase → Authentication → Providers → Google, normalmente `https://<ref>.supabase.co/auth/v1/callback`. Activa Google allí y guarda el ID y secreto **solo en Supabase**. Usa los permisos básicos de identidad, correo y perfil.
+4. En Vercel → hipocrates-app → Settings → Environment Variables selecciona **Preview** y limita las variables a esta rama. Configura `VITE_SUPABASE_URL` con la URL del proyecto, `VITE_SUPABASE_PUBLISHABLE_KEY` con la clave pública sb_publishable y `VITE_GOOGLE_LOGIN=true`. Nunca uses claves de servicio o secretos en VITE. Vuelve a desplegar únicamente la vista previa. El navegador usa PKCE y renueva la sesión local. En otro dispositivo inicia sesión con la misma cuenta para recuperar los datos.
+5. Deja `VITE_EMAIL_LOGIN=false`. El remitente por defecto de Supabase tiene restricciones de entrega. Para ofrecer correo al alumnado se requieren proveedor de correo habilitado, confirmación y envío SMTP probado sin costo. El acceso por correo local se ensayó con confirmación automática en un entorno descartable.
+6. En un navegador limpio prueba Google, regreso al mismo dominio, alta de perfil, partida, segundo dispositivo, revocación de sesión y borrado de una cuenta descartable. Comprueba permisos de las funciones sobre auth.sessions y auth.users en la instancia alojada. No habilites la competición pública antes de verificar que estas pruebas pasan allí.
+
+## Datos y reglas
+
+- La universidad y la sede son declaradas. El catálogo se amplía insertando filas en public.institutions con ID, etiqueta y lista de sedes. La participación es revocable. El ranking muestra solo alias, posición y XP a participantes. La pertenencia al grupo puede inferirse en las clasificaciones por universidad o sede. Al cambiar de grupo se usa la afiliación actual.
+- El servidor valida usuario y sesión activa. RLS limita lecturas a datos propios, excepto el catálogo. Las escrituras pasan por funciones con parámetros acotados. Las partidas guardan IDs de decisiones, versión, tiempos y resultados. No se guardan mensajes, hipótesis libres ni datos de pacientes. Las partidas abiertas quedan fuera de los resultados. El borrado de cuenta elimina perfil e intentos en cascada.
+- El motor clínico sigue funcionando en el navegador, también sin cuenta. El servidor acepta decisiones posibles del caso en orden y calcula de forma independiente el último plan o los criterios acumulados. Una entrega es idempotente. Se rechazan escrituras de puntos directas. Esto protege la puntuación, pero al existir modo invitado no es un examen supervisado y no evita consultar respuestas o automatizar decisiones válidas.
+- La experiencia redondea 100 × criterios acreditados / criterios totales. Se toma el máximo por caso en la temporada según fecha de entrega en Argentina. Los empates comparten puesto. La experiencia personal usa máximos históricos y cada 300 XP se sube un nivel. El rendimiento promedia todos los intentos, la racha cuenta días consecutivos con entregas hasta hoy o ayer. Para cambiar criterios crea otra versión de rúbrica, desactiva la anterior para nuevas partidas y conserva los registros históricos. No edites migraciones aplicadas.
+- La sesión se cierra en el dispositivo actual. Los cambios de participación se reflejan al consultar el ranking. Para un piloto gratuito controla las cuotas de base, tráfico y autenticación antes de ampliar el grupo.
+
+## Reproducir las comprobaciones
+
+- `npm run lint`, `npm run build`, `node --import tsx tests/student_bundle.ts` y `node --import tsx --test tests/*.test.tsx`.
+- Con Supabase local descartable, migraciones instaladas y correo de pruebas con autoconfirmación, ejecuta `TEST_SUPABASE_URL=http://127.0.0.1:54321 TEST_ANON_KEY=<clave-publica-local> node tests/accounts.mjs`. Usa dos cuentas temporales.
+- Compila con las variables locales y VITE_EMAIL_LOGIN=true. Sirve ese build en 127.0.0.1:4170 y ejecuta `WIDTH=390 python tests/account_ui.py` con Playwright WebKit instalado. Usa otro build sin variables para las pruebas de invitado.
+- Referencias de Supabase [Google OAuth](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) y [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security).
