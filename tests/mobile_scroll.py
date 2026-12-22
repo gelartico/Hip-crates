@@ -49,9 +49,11 @@ def run(browser, width, height, profile):
         assert not re.search(r'neumon[ií]|neumococ|pneumon|\bNAC\b', p.locator('body').inner_text(), re.I)
         assert p.evaluate('document.scrollingElement.scrollWidth <= innerWidth')
 
-    p.locator('.welcome').evaluate("el => el.style.paddingBlock = '60vh'")
+    assert p.locator('.hub-hero h1').bounding_box()['width'] >= min(width * .6, 350)
+    assert p.locator('.hub-hero .primary').bounding_box()['width'] >= min(width * .6, 350)
+    p.locator('.hub-hero').evaluate("el => el.style.paddingBlock = '60vh'")
     check_end(p, '.progress-link', long=True)
-    p.locator('.welcome').evaluate('el => el.style.removeProperty("padding-block")')
+    p.locator('.hub-hero').evaluate('el => el.style.removeProperty("padding-block")')
     hidden_diagnosis()
     click('Jugar guardia')
     selector(p)

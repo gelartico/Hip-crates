@@ -34,10 +34,10 @@
 .account .hub {padding:22px var(--pad) 32px;width:100%;max-width:650px;margin-inline:auto}
 .account .hub p {font-size:14px;color:var(--muted);line-height:1.5;margin:12px 0 18px}
 .game .hub h1 {font-size:clamp(34px,8vw,45px)}
-.game .welcome {background:#efe6d1;padding:24px;border-radius:22px}
-.game .welcome h1 {font-size:clamp(35px,9.6vw,50px);margin-top:12px;max-width:440px}
-.welcome .hospital {margin:20px auto}
-.game .welcome .primary {background:var(--deep);color:white}
+.game .hub-hero {background:#efe6d1;padding:24px;border-radius:22px}
+.game .hub-hero h1 {font-size:clamp(35px,9.6vw,50px);margin-top:12px;max-width:440px}
+.hub-hero .hospital {margin:20px auto}
+.game .hub-hero .primary {background:var(--deep);color:white}
 .game .progress-link {display:flex;justify-content:space-between;gap:15px;background:#fffdf7;padding:18px;border:1px solid var(--rule);margin-top:16px;text-align:left}
 .progress-link span,.line span {flex:1}
 .game :is(.progress-link,.line) small {font-size:12px;color:var(--muted);font-weight:500;text-transform:none;letter-spacing:0;margin:3px 0 0}

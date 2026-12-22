@@ -99,7 +99,7 @@ export function Dashboard({page,go,catalog,children}:{page:Page;go:Navigate;cata
       </div>
       {page==='select'?children:<main className="hub">
         {page==='home'&&<>
-          <section className="welcome">
+          <section className="hub-hero">
             <small>Simulador clínico · {catalog.length} guardias</small>
             <h1>Tu próxima guardia empieza aquí</h1>
             <img className="hospital" src="/guardia.svg" alt=""/>
