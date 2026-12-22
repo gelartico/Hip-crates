@@ -27,7 +27,8 @@ function savedChoice(): TutorialChoice | null {
   } catch { return null; }
 }
 
-export function Launch({patient, scene, start, approved, selectCase}: {
+export function Launch({initialPage,patient, scene, start, approved, selectCase}: {
+  initialPage:Page|'intake';
   approved:ReturnType<typeof import('../data/drafts/respiratory').respiratoryBank>;
   selectCase:(id:string)=>void;
   patient:ClinicalCase; scene?:Scenario; start:()=>void;
@@ -38,9 +39,9 @@ export function Launch({patient, scene, start, approved, selectCase}: {
   const intake = scene?.intake ?? approved.find(m=>m.patient.id===patient.id)?.scene.intake;
   const [choice,setChoice] = useState(savedChoice);
   const [storageFailed,setStorageFailed] = useState(false);
-  const [page,setPage] = useState<Page|'tutorial'|'systems'|'cases'|'intake'>(scene ? 'intake' : 'home');
+  const [page,setPage] = useState<Page|'tutorial'|'systems'|'cases'|'intake'>(scene ? 'intake' : initialPage);
   const [system,setSystem] = useState('');
-  const [selected,setSelected] = useState<typeof enabled[number]>();
+  const [selected,setSelected] = useState<typeof enabled[number]|undefined>(()=>initialPage==='intake'?enabled.find(c=>c.id===patient.id):undefined);
   const choose = (item:typeof enabled[number]) => {
     if (!choice) remember('skipped');
     selectCase(item.id);

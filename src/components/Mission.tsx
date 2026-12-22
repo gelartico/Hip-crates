@@ -16,7 +16,7 @@ const legacyTabs = [
 export const tabs = [
   legacyTabs[0],legacyTabs[1],
   ['Estudios', FlaskConical, 'Solicita un estudio y abre su resultado.'],
-  ['Decidir', ClipboardCheck, 'Elige y registra cada conducta antes de entregar.'],
+  ['Decidir', ClipboardCheck, 'Registra tu plan y comprueba el resumen antes de finalizar.'],
 ] as const;
 export const questions = ['¿Desde cuándo tiene la fiebre?', '¿Cómo es la tos?', '¿Se le corre el dolor?'];
 const exams = {
@@ -52,13 +52,13 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,canL
   const legacy = scene && !provisional;
   const [opened,setOpened] = useState<string[]>([]);
   const navigation = legacy ? legacyTabs : tabs;
-  const [choice,setChoice] = useState('');
+  const diagnosis=useRef<HTMLElement>(null);
   const [warning,setWarning] = useState(false);
-  const confirmation = useRef<HTMLDivElement>(null);
+
   const treatments = useRef<HTMLElement>(null);
   const returnToChoice = () => {
     setWarning(false);
-    treatments.current?.scrollIntoView({block:'center'});
+    treatments.current?.scrollIntoView({block:'start'});
   };
   const [tab, setTab] = useState(0);
   const [treatment, setTreatment] = useState(false);
@@ -86,11 +86,10 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,canL
   const registered = provisional ? actions.slice(-1) : actions;
   const visibleLogs = logs.map(l => l.orderId && !l.actionId && !opened.includes(l.orderId)
     ? {...l,responseText:'Resultado listo. Ábrelo en Estudios.'} : l);
-  const picked = choices.find(o => o.id === choice && o.actionId);
-  const apply = () => {
+  const apply = (id:string) => {
+    const picked=choices.find(o=>o.id===id && o.actionId);
     if (!picked || busy || registered.some(l => l.actionId === picked.actionId)) return;
     order(resolveCatalogOrder(picked),labels[picked.id] || picked.titulo);
-    setChoice('');
   };
   const deliver = () => { setWarning(false); submit({hypothesis:hypothesis.trim(), plan:registered.map(l => l.orderText).join(' · ')}); };
   const required = scene && choices.find(o => o.id === scene.requiredStudy);
@@ -102,12 +101,8 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,canL
     window.scrollTo(0,0);
   }, [screen,tab]);
   useLayoutEffect(() => {
-    if (last.actionId && !legacy) confirmation.current?.scrollIntoView({block:'center'});
-    else if (tab !== 3) window.scrollTo(0,0);
+    if (tab !== 3) window.scrollTo(0,0);
   }, [last.id,msg.id]);
-  useLayoutEffect(() => {
-    if (choice) treatments.current?.scrollIntoView({block:'center'});
-  }, [choice]);
   useLayoutEffect(() => {
     if (warning) root.current?.querySelector<HTMLButtonElement>('.delivery-warning button')?.focus();
   }, [warning]);
@@ -148,44 +143,36 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,canL
           </div>}
         </section>
         {tab === 3 ? <section className="decision-panel">
-          <h2>Diagnóstico y conducta</h2>
-          <section>
-            <small>01 · Qué sospechas</small>
+          <section ref={diagnosis}>
+            <h2><b>1</b> Hipótesis diagnóstica</h2>
             <div className="picks">{(scene?.hypotheses || hypotheses).map(h =>
               <button key={h} aria-pressed={hypothesis===h} onClick={() => setHypothesis(h)}>{h}</button>)}</div>
             <input aria-label="Hipótesis" value={hypothesis} placeholder="O escribe tu hipótesis…" onChange={e => setHypothesis(e.target.value)}/>
             <p>La hipótesis no se califica.</p>
           </section>
           <section ref={treatments}>
-            <small>02 · Qué vas a hacer</small>
-            <p>{provisional ? 'Se evalúa solo el último plan registrado. Al registrar otro, reemplazas el anterior.' : 'Las conductas registradas se acumulan. Registra cada una por separado.'}</p>
-            <ConductControls singlePlan={!!provisional} selected={choice} select={setChoice} register={apply} busy={busy}
+            <h2><b>2</b> Conducta médica</h2>
+            <ConductControls singlePlan={!!provisional} register={apply} busy={busy}
               options={choices.filter(o => o.actionId).map(o => ({
                 id:o.id, title:labels[o.id] || o.titulo, registered:registered.some(l => l.actionId === o.actionId),
-                detail:provisional ? undefined : o.tiempo_espera_min+' min · '+(o.costo_puntos ? '−'+o.costo_puntos : '0'),
+                detail:provisional ? undefined : o.tiempo_espera_min+' min · '+(o.costo_puntos ? '−'+o.costo_puntos : '0')+' eficiencia',
               }))}/>
-            {last.actionId && !picked && <div className="feedback" role="status" ref={confirmation}>
-              <small>Conducta registrada</small><strong>{last.orderText}</strong>
-              <p>{last.responseText}</p><b>{last.changes}</b>
-            </div>}
+            {last.actionId && last.changes && <div className="feedback">{last.responseText} <b>{last.changes}</b></div>}
           </section>
           <section className="submission">
-            <small>03 · Revisar y entregar</small>
-            <p><b>Hipótesis</b> · {hypothesis.trim() || 'Pendiente'}</p>
-            <b>Conductas registradas</b>
+            <small>Tu entrega</small>
+            <b>Hipótesis</b>
+            {hypothesis.trim()?<p>{hypothesis.trim()}</p>:<button onClick={()=>diagnosis.current?.scrollIntoView()}>Formular hipótesis ↑</button>}
+            <b>{provisional?'Plan actual':'Conductas registradas'}</b>
             {registered.length ? <ul>{registered.map(l =>
-              <li key={l.id}>{l.timestamp} · {l.orderText}</li>)}</ul> : <p>Ninguna</p>}
-            {picked && <p>La selección pendiente no se aplicará al entregar.</p>}
-            {!provisional && !hypothesis.trim() && <p>Elige o escribe una hipótesis para entregar.</p>}
-            <button className="primary" disabled={busy || (!provisional && !hypothesis.trim())}
-              onClick={() => registered.length && !picked ? deliver() : setWarning(true)}>Confirmar entrega</button>
+              <li key={l.id}>{l.timestamp} · {l.orderText}</li>)}</ul> : <button onClick={returnToChoice}>Registrar una conducta ↑</button>}
           </section>
           {warning && <dialog ref={el => {if (el && !el.open) el.showModal()}} className="delivery-warning"
             aria-labelledby="warning-title" onCancel={() => setWarning(false)}>
-            <h2 id="warning-title">{registered.length ? 'Hay una conducta sin registrar' : 'No registraste ninguna conducta'}</h2>
-            {picked && <p>«{labels[picked.id] || picked.titulo}» está seleccionada. Si entregas ahora, no se aplicará.</p>}
+            <h2 id="warning-title">{!registered.length?'No registraste ninguna conducta':'Falta tu hipótesis'}</h2>
             {!registered.length && <p>Si entregas ahora, no se acreditará ningún criterio de conducta.</p>}
-            <button className="primary" onClick={returnToChoice}>Volver a decidir</button>
+            {!hypothesis.trim() && <button onClick={()=>{setWarning(false);diagnosis.current?.scrollIntoView()}}>Formular hipótesis</button>}
+            {!registered.length && <button className="primary" onClick={returnToChoice}>Volver a decidir</button>}
             <button onClick={deliver}>Entregar igual</button>
           </dialog>}
         </section> : <section className="choices">
@@ -215,6 +202,17 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,canL
                 </button>;
               })}
             </div>
+            {provisional?.unlock && Object.entries(provisional.unlock).map(([id,need])=>{
+              const pre=choices.find(o=>o.id===need);
+              const result=logs.find(l=>l.orderId===need);
+              if(!pre || opened.includes(need))return null;
+              return <aside className="prerequisite" key={id}>
+                Para habilitar {choices.find(o=>o.id===id)?.titulo}, revisa {pre.titulo}.
+                <button disabled={busy} onClick={()=>result?show(result):order(resolveCatalogOrder(pre),pre.titulo)}>
+                  {result?'Abrir resultado':'Solicitar ahora'}</button>
+              </aside>
+            })}
+            {!legacy && <button className="to-decide" onClick={()=>setTab(3)}>Pasar a Decidir <ArrowRight size={16}/></button>}
           </>}
         </section>}
       </div>
@@ -227,6 +225,8 @@ export function Mission({scene,patient,vitals,messages,logs,busy,efficiency,canL
             onChange={e => setDraft(e.target.value)} enterKeyHint="send"/>
           <button type="submit" aria-label="Preguntar" disabled={busy || !draft.trim()}><Send size={20}/></button>
         </form>}
+        {tab===3 && <button className="primary finalize" disabled={busy}
+          onClick={()=>registered.length && hypothesis.trim()?deliver():setWarning(true)}>Finalizar guardia <ArrowRight size={18}/></button>}
         <nav>{navigation.map(([title,Icon],i) => <button key={title} aria-pressed={tab===i} onClick={() => setTab(i)}>
           <Icon size={21}/>{title}</button>)}</nav>
       </div>

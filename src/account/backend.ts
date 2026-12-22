@@ -1,3 +1,4 @@
+import {monthKey,type Standing} from './rewards';
 import { createClient } from '@supabase/supabase-js';
 
 const url=import.meta.env.VITE_SUPABASE_URL;
@@ -57,4 +58,16 @@ export class Game {
     await rpc('game_finish',{game:this.id,action_count:this.choices.length});
     return this.id;
   }
+}
+
+export async function standings(profile:Student|null):Promise<Standing[]> {
+  if(!profile?.competing)return [];
+  const scopes=profile.campus?['global','school','campus']:['global','school'];
+  const current=monthKey(new Date());
+  return Promise.all(scopes.map(async scope=>{
+    try{
+      const board=await rpc<Position[]>('league',{period:'month',scope});
+      return {scope,place:board.find(r=>r.mine)?.place,month:current};
+    }catch{return {scope,unavailable:true,month:current}}
+  }));
 }

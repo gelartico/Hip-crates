@@ -1,18 +1,32 @@
-export type ConductOption = {id:string; title:string; detail?:string; registered:boolean};
+import {CheckCircle2, Plus, RefreshCw} from 'lucide-react';
+import {useState} from 'react';
 
-export function ConductControls({options,selected,select,register,busy=false,singlePlan=false}: {
-  options:ConductOption[]; selected:string; select:(id:string)=>void; register:()=>void; busy?:boolean; singlePlan?:boolean;
+type Option = {id:string; title:string; registered:boolean; detail?:string};
+
+export function ConductControls({options,register,busy=false,singlePlan=false}: {
+  options:Option[]; register:(id:string)=>void; busy?:boolean; singlePlan?:boolean;
 }) {
-  const pending = options.find(o => o.id === selected && !o.registered);
+  const [replacement,setReplacement]=useState<Option>();
+  const current=singlePlan && options.find(o=>o.registered);
   return <>
-    {options.map(o => <button key={o.id} className="treatment" disabled={o.registered || busy}
-      aria-pressed={selected===o.id} onClick={() => select(selected===o.id ? '' : o.id)}>
-      {o.title}<span>{o.registered ? 'Registrada' : o.detail}</span>
-    </button>)}
-    <div className="register-tip">
-      {pending && <strong>Pendiente · {pending.title}</strong>}
-      <p>{singlePlan ? 'Solo cuenta el último plan registrado.' : 'Repite esto por cada conducta que quieras aplicar'}</p>
-    </div>
-    <button className="primary" disabled={!pending || busy} onClick={register}>Registrar conducta</button>
+    <p>{singlePlan ? 'Se evalúa solo el último plan registrado. Puedes reemplazarlo antes de finalizar.' :
+      'Las conductas registradas se acumulan. Toca Aplicar en cada tarjeta.'}</p>
+    {options.map(o=><article key={o.id} className="treatment" data-applied={o.registered}>
+      <strong>{o.title}</strong>
+      {o.detail && <small>{o.detail}</small>}
+      {o.registered ? <div role="status"><CheckCircle2 size={18}/>Conducta registrada{singlePlan?' · Plan actual':''}</div> :
+        <button disabled={busy} onClick={()=>current?setReplacement(o):register(o.id)}>
+          {current?<><RefreshCw size={16}/>Reemplazar plan</>:<><Plus size={17}/>{singlePlan?'Registrar plan':'Aplicar'}</>}
+        </button>}
+    </article>)}
+    {replacement && current && <dialog className="delivery-warning" aria-labelledby="replace"
+      ref={el=>{if(el&&!el.open)el.showModal()}} onCancel={()=>setReplacement(undefined)}>
+      <h2 id="replace">¿Reemplazar el plan?</h2>
+      <small>Plan actual</small>{current.title}
+      <p>Solo se evaluará el nuevo plan.</p>
+      <small>Nuevo plan</small>{replacement.title}
+      <button className="primary" disabled={busy} onClick={()=>{register(replacement.id);setReplacement(undefined)}}>Confirmar reemplazo</button>
+      <button onClick={()=>setReplacement(undefined)}>Conservar plan actual</button>
+    </dialog>}
   </>;
 }

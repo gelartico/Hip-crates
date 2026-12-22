@@ -1,6 +1,8 @@
 import { useAccount } from './account/Session';
-import { Game, rpc } from './account/backend';
-import { stats } from './account/stats';
+import { Game, rpc, standings } from './account/backend';
+import {receipt,type Receipt,type Standing} from './account/rewards';
+import {Completion} from './components/Completion';
+import type {Page} from './account/Dashboard';
 import './components/guardia.css';
 import React, { useRef, useState } from 'react';
 import { CLINICAL_CASES } from './data/cases';
@@ -336,7 +338,7 @@ export default function App() {
       // Student interview text cannot administer treatment or affect the monitor.
       if (guard && !scene && !result.selectedCaseId) {
         result = {reply: result.actionDetected
-          ? 'Para aplicar una conducta, selecciónala en Decidir y toca Registrar conducta.'
+          ? 'Para aplicar una conducta, ve a Decidir y toca Aplicar en su tarjeta.'
           : result.reply};
       }
       if (result.vitalUpdates) {
@@ -533,42 +535,66 @@ export default function App() {
 
   const saving = useRef(false);
   const [sync,setSync] = useState('');
-  const [pending,setPending] = useState<Decision>();
-  const [levelUp,setLevelUp] = useState<number>();
+  const [saved,setSaved]=useState<Receipt>();
+  const [sending,setSending]=useState(false);
+  const [initialPage,setInitialPage]=useState<Page|'intake'>('home');
+  const before=useRef<Standing[]>([]);
   async function startGame(){
     if(saving.current)return;
     saving.current=true;
-    setLevelUp(undefined);
     try{
       if(account?.user){
         setSync('Abriendo guardia…');
-        run.current=new Game(await rpc<string>('game_start',{mission:activeCase.id}));
+        const [id,positions]=await Promise.all([
+          rpc<string>('game_start',{mission:activeCase.id}),standings(account.profile)
+        ]);
+        before.current=positions;
+        run.current=new Game(id);
       }
       setSync('');
+      setSaved(undefined);
       handleResetCase();
       setPhase('attend');
     }catch{
       setSync('No pudimos iniciar la guardia. Comprueba la conexión y vuelve a intentar.');
     }finally{saving.current=false}
   }
-  async function finishGame(answer:Decision){
+  const catalog=[CLINICAL_CASES.find(c=>c.id===respiratoryId)!,...approved.map(a=>a.patient)];
+  function navigate(page:Page|'next'){
     if(saving.current)return;
+    const next=catalog[(catalog.findIndex(c=>c.id===activeCase.id)+1)%catalog.length];
+    setSelected(page==='next'?next.id:respiratoryId);
+    setInitialPage(page==='next'?'intake':page);
+    setPrevious(undefined);
+    setDecision(undefined);
+    setSaved(undefined);
+    setSync('');
+    run.current=null;
+    setPhase('receive');
+  }
+  async function confirmResult(){
+    if(!run.current||saving.current)return;
     saving.current=true;
+    setSending(true);
     try{
-      if(run.current){
-        setPending(answer);
-        setSync('Guardando entrega…');
-        await run.current.finish();
-        const prior=stats(account.history).level;
-        const next=stats(await account.refresh()).level;
-        if(next>prior)setLevelUp(next);
-      }
-      setSync('');
-      setPending(undefined);
-      setDecision(answer); setPhase('review');
+      const id=await run.current.finish();
+      const rows=await account.refresh();
+      const system=catalog.filter(c=>c.clinicalModule===activeCase.clinicalModule).map(c=>c.id);
+      setSaved(receipt(rows,id,activeCase.id,system));
     }catch{
-      setSync('No pudimos confirmar la entrega. Reintenta sin duplicarla.');
-    }finally{saving.current=false}
+      // Keep the same immutable game and sequence for an idempotent retry.
+      setSaved(undefined);
+    }finally{saving.current=false;setSending(false)}
+  }
+  function finishGame(answer:Decision){
+    if(saving.current)return;
+    setDecision(answer);
+    setPhase('review');
+    void confirmResult();
+  }
+  function retry(){
+    setPrevious({decision,actions:recorded,orders:nursingLogs.slice(1).map(l=>l.orderText)});
+    void startGame();
   }
   const recorded = scene ? administeredActions : nursingLogs.flatMap(l => l.actionId ? [l.actionId] : []);
   if (import.meta.env.FACULTY && !entry) return <BatchMenu bank={faculty}/>;
@@ -577,20 +603,18 @@ export default function App() {
   return (
     <div className="simulator bg-slate-950 text-slate-100 font-sans">
       <div className={guard ? "station-frame game" : "station-frame"}>
-      {sync && <div className="save-notice" role="status">{sync}{pending && !saving.current && <button className="primary" onClick={()=>finishGame(pending)}>Reintentar envío</button>}</div>}
-      {phase==='review' && levelUp && <div className="level-up" role="status">¡Subiste al nivel {levelUp}!</div>}
-      {guard && phase === 'receive' && <Launch approved={approved} selectCase={setSelected} scene={review?.scene} patient={activeCase}
-        start={startGame} />}
-      {guard && phase === 'review' && decision && entry &&
-        <BatchReview entry={entry} logs={nursingLogs} messages={patientMessages} hypothesis={decision.hypothesis}
-          retry={startGame}/>}
-      {guard && phase === 'review' && decision && !entry && <Review scene={scene} vitals={vitals} decision={decision} patient={activeCase} actions={recorded}
-        logs={nursingLogs} messages={patientMessages} previous={previous} retry={() => {
-          setPrevious({decision, actions: recorded, orders: nursingLogs.slice(1).map(l => l.orderText)});
-          startGame();
-        }}/>}
+      {sync && <div className="save-notice" role="status">{sync}</div>}
+      {guard && phase === 'receive' && <Launch initialPage={initialPage} approved={approved} selectCase={setSelected}
+        scene={review?.scene} patient={activeCase} start={startGame}/>}
+      {guard && phase==='review' && decision && (review ?
+        entry?<BatchReview entry={entry} logs={nursingLogs} messages={patientMessages} hypothesis={decision.hypothesis} retry={retry}/>:
+        <Review scene={scene} vitals={vitals} decision={decision} patient={activeCase} actions={recorded}
+          logs={nursingLogs} messages={patientMessages} previous={previous} retry={retry}/> :
+        <Completion patient={activeCase} scene={scene} vitals={vitals} decision={decision} logs={nursingLogs}
+          messages={patientMessages} previous={previous} saved={saved} before={before.current} saving={sending}
+          retry={retry} resend={confirmResult} go={navigate}/>)}
       {guard && attending && <Mission scene={scene} patient={activeCase} vitals={vitals}
-        messages={patientMessages} logs={nursingLogs} busy={isSimulating || saving.current || !!pending} send={handleSendPatientMessage}
+        messages={patientMessages} logs={nursingLogs} busy={isSimulating || saving.current} send={handleSendPatientMessage}
         efficiency={efficiencyPoints} canLeave={canLeave}
         order={handleOrderProcessed} submit={finishGame}
         examine={(title, finding) => setPatientMessages(prev => [...prev, {
@@ -613,7 +637,7 @@ export default function App() {
       />
 
       <Station key={activeCase.id + session.current} patient={activeCase} vitals={vitals} stage={stage}
-        messages={patientMessages} logs={nursingLogs} busy={isSimulating || saving.current || !!pending} send={handleSendPatientMessage}
+        messages={patientMessages} logs={nursingLogs} busy={isSimulating || saving.current} send={handleSendPatientMessage}
         order={handleOrderProcessed}
         evaluate={() => setIsDebriefModalOpen(true)}/>
       </>}

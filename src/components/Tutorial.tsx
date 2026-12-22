@@ -11,12 +11,12 @@ const steps = [
   {hint:'Pregunta cuándo empezó la fiebre.', action:questions[0], label:'Paciente'},
   {hint:'Revisa un hallazgo del examen físico.', action:'Examinar la piel', label:'Exploración'},
   {hint:'Abre el informe del laboratorio.', action:'Resultado listo · Hemograma', label:'Hemograma'},
-  {hint:'Elige una medida y toca Registrar conducta.', action:'Registrar conducta', label:'Conducta registrada'},
+  {hint:'Toca Aplicar y comprueba el registro.', action:'Aplicar', label:'Conducta registrada'},
 ];
 
 export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:(choice:TutorialChoice)=>void}) {
   const [index,setIndex] = useState(0);
-  const [choice,setChoice] = useState('');
+
   const [registered,setRegistered] = useState<string[]>([]);
   const [results,setResults] = useState<string[]>([]);
   const [title,Icon] = tabs[index];
@@ -58,14 +58,15 @@ export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:(choice:
         <small>Qué sospechas</small>
         <p>Causa por determinar</p>
         <small>Qué vas a hacer</small>
-        <ConductControls selected={choice} select={setChoice}
+        <p>Repite esto por cada conducta que quieras aplicar.</p>
+        <ConductControls
           options={['Medida de práctica A','Medida de práctica B'].map(title => ({
             id:title, title, registered:registered.includes(title),
           }))}
-          register={() => {
+          register={choice => {
             if (!choice || registered.includes(choice)) return;
             setRegistered([...registered,choice]);
-            setChoice('');
+
           }}/>
         <div aria-live="polite">
           {result && <div className="feedback">Conducta registrada · {result}</div>}
@@ -88,8 +89,8 @@ export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:(choice:
       </>}
       {last && <div className="handover">
         <small>Revisar y entregar</small>
-        {result ? 'En la guardia, revisa el resumen y toca «Confirmar entrega».' :
-          'Solo las conductas registradas aparecen en el resumen de «Confirmar entrega».'}
+        {result ? 'En la guardia, revisa el resumen y toca «Finalizar guardia».' :
+          'Solo las conductas registradas aparecen en el resumen de «Finalizar guardia».'}
       </div>}
     </article>
     <footer>

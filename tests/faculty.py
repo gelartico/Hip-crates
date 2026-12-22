@@ -66,23 +66,23 @@ def run(p,i,data):
         click('Volver al box')
     for j,plan in enumerate([main,alt,*wrong,None]):
         if j:
-            click('Reintentar guardia')
+            click('Reintentar esta guardia' if student else 'Reintentar guardia')
         click('Decidir')
         expect(body).to_contain_text('solo el último plan registrado')
         check()
         if plan:
             p.locator('.picks button').first.click()
-            p.locator('.treatment').filter(has_text=plan).click()
-            click('Registrar conducta')
+            p.locator('.treatment').filter(has_text=plan).locator('button').click()
             expect(p.locator('.submission li')).to_contain_text(plan)
             check()
-        click('Confirmar entrega')
+        click('Finalizar guardia')
         if not plan:
             click('Entregar igual')
         result='sin responder' if not plan else 'no acertada' if plan in wrong else 'acertada'
-        expect(p.locator('h1')).to_have_text('Decisión clave · '+result)
+        expect(p.locator('h1')).to_have_text(result.capitalize() if student else 'Decisión clave · '+result)
         assert solution in body.inner_text().lower()
-    p.get_by_text('Volver al inicio' if student else 'Volver al panel docente',exact=False).click()
+    if student: click('Volver al inicio')
+    else: p.get_by_text('Volver al panel docente',exact=False).click()
     print(i+1,'OK',len(wrong)+3,flush=True)
 
 with sync_playwright() as pw:

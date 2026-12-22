@@ -50,6 +50,23 @@ for(const scope of ['global','school','campus']) for(const period of ['month','y
 }
 ok(await other.auth.signInWithPassword(credentials(0)));
 assert.deepEqual(ok(await other.from('attempts').select('xp').order('started_at')).map(r=>r.xp),[0,0,100,100,67]);
+ok(await b.rpc('profile_save',{firstname:'Prueba',lastname:'Local',handle:prefix+'1',school:'barcelo',site:'La Rioja',portrait:1,opt_in:true}));
+const places=async()=>ok(await b.rpc('league',{scope:'campus',period:'month'}));
+const mine=async()=>(await places()).find(r=>r.mine);
+async function play(choices){
+ const game=ok(await b.rpc('game_start',{mission:choices.length===1?'PLE-01':'caso_resp_001'}));
+ for(const [i,choice] of choices.entries())ok(await b.rpc('game_action',{game,seq:i+1,choice}));
+ ok(await b.rpc('game_finish',{game,action_count:choices.length}));
+}
+await play(['volume']);
+const prior=await mine();
+await play(['oxygen_therapy','antipyretic_therapy']);
+const tie=await mine();
+assert.equal(tie.points,167);
+assert.equal(tie.place,(await places()).find(r=>r.handle===prefix+'0').place);
+assert.ok(tie.place<prior.place);
+await play(['oxygen_therapy','antipyretic_therapy','antibiotic_therapy']);
+assert.equal((await mine()).points,200);
 const token=(await a.auth.getSession()).data.session.access_token;
 ok(await a.auth.signOut({scope:'local'}));
 assert.equal((await a.auth.getSession()).data.session,null);

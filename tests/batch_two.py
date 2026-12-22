@@ -53,7 +53,10 @@ def play(p, i, case):
         click('Ficha y registro')
         assert report not in body.inner_text()
         click('Volver al box')
-        p.locator('.feedback button').click()
+        if i==1 and n==1:
+            p.locator('.prerequisite button').click()
+        else:
+            p.locator('.feedback button').click()
         check()
         expect(body).to_contain_text(report)
         expect(p.locator('.study-media')).to_have_count(1 if i==1 and n==1 else 0)
@@ -62,30 +65,32 @@ def play(p, i, case):
             expect(orders.last).to_be_enabled()
     for index,plan in enumerate([*accepted,other,None,'selected']):
         if index:
-            click('Reintentar guardia')
+            click('Reintentar esta guardia')
         click('Decidir')
         expect(body).to_contain_text('solo el último plan registrado')
         if plan is not None:
             p.locator('.picks button').first.click()
-            p.locator('.treatment').nth(accepted[0] if plan=='selected' else plan).click()
+            target=p.locator('.treatment').nth(accepted[0] if plan=='selected' else plan)
+            target.locator('strong').click()
             check()
             if plan!='selected':
-                click('Registrar conducta')
+                target.locator('button').click()
                 expect(p.locator('.submission li')).to_have_count(1)
                 click('Hablar')
                 click('Decidir')
                 expect(p.locator('.submission li')).to_have_count(1)
-        button('Confirmar entrega').click()
+        button('Finalizar guardia').click()
         if plan in [None,'selected']:
             check()
             button('Entregar igual').click()
             result='sin responder'
         else:
             result='acertada' if plan in accepted else 'no acertada'
-        expect(p.locator('h1')).to_have_text('Decisión clave · '+result)
+        expect(p.locator('h1')).to_have_text(result.capitalize())
+        expect(p.locator('.grade strong')).to_have_text('100%' if result=='acertada' else '0%')
         assert diagnosis in body.inner_text().lower()
         assert '%' not in p.locator('h1').inner_text()
-    p.get_by_text('Volver al inicio',exact=False).click()
+    button('Volver al inicio').click()
     print(i+1, 'OK', len(accepted)+3, flush=True)
 
 with sync_playwright() as pw:

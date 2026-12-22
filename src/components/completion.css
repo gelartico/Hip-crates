@@ -1,0 +1,59 @@
+.game .decision-panel h2 {display:flex;align-items:center;gap:10px;font-size:clamp(21px,5.6vw,27px);margin:0 0 14px}
+.decision-panel h2 b {display:grid;place-items:center;border-radius:50%;background:var(--ink);color:white;font:600 15px system-ui;width:30px;height:30px}
+.game .decision-panel section:first-child {border:none;padding-top:0}
+.game .treatment,.game .submission,.learning article,.standings {background:#fffdf7;border:1px solid var(--rule);padding:15px;border-radius:17px;margin:12px 0}
+.game .treatment {display:grid;gap:9px;font-size:16px;grid-template-columns:minmax(0,1fr);scroll-margin-bottom:155px}
+.game .treatment strong {font-weight:600}
+.game .treatment small {margin:0;color:var(--muted);letter-spacing:.04em}
+.game .treatment button,.game .reward button {background:var(--petrol);color:white;width:100%}
+.game .treatment[data-applied=true] {background:#e4f2e8;border-color:var(--petrol)}
+.treatment [role=status] {display:flex;align-items:center;gap:6px;color:var(--petrol);font-size:14px;font-weight:650}
+.treatment svg,.learning svg {flex:none}
+.game .submission {background:var(--wash);margin:0}
+.game .submission button,.game .to-decide,.prerequisite button,.standings button {color:var(--petrol);text-decoration:underline;text-underline-offset:3px}
+.game .submission li {border-top:1px solid #c5d9cc}
+.game .finalize {min-height:47px;margin:0 0 8px;background:var(--ink)}
+.mission:has(.decision-panel input:focus) .controls {position:static}
+.decision-panel input {scroll-margin-block:75px}
+.game .prerequisite {background:var(--wash);padding:12px;border-radius:14px}
+.game .delivery-warning {max-height:86dvh;overflow:auto}
+.game .completion {padding-top:8px;max-width:640px}
+.completion header,.scorecard small,.reward>div,.standings>div,.learning h2 {display:flex;align-items:center;gap:8px}
+.completion header,.reward>div {justify-content:space-between}
+.completion header {margin-bottom:12px;font-size:13px}
+.game .completion header button {font:24px Georgia,serif;letter-spacing:-.04em}
+.completion .scorecard {background:#103735;color:#fff9ed;padding:22px;border-radius:24px}
+.game .scorecard small {color:#a3e6cc}
+.game .scorecard h1 {margin:12px 0;font-size:clamp(33px,9vw,46px)}
+.completion .grade {padding:0;justify-content:flex-start;margin:10px 0 16px;gap:18px}
+.completion .grade strong {font-size:clamp(52px,15vw,75px);line-height:1.04;letter-spacing:-.065em;font-variant-numeric:tabular-nums}
+.completion .grade span {font-size:15px;max-width:130px;color:#e4eee8}
+.reward {border-top:1px solid #486764;padding-top:13px}
+.reward>b {font-size:21px;color:#ffcb97}
+.reward p {font-size:14px;line-height:1.45;color:#e3f1e8;margin:5px 0}
+.reward>div {margin-top:10px;font-weight:600}
+.reward .stored,.reward .achievement {justify-content:flex-start;color:#abebd1;font-size:14px}
+.reward .meter {background:#41605c;border-radius:6px;overflow:hidden}
+.meter i {height:9px;background:#8ce3bb;transform-origin:left}
+.standings>div {border-bottom:1px solid var(--rule);padding:7px 0;flex-wrap:wrap}
+.standings b {min-width:34px;font-size:18px}
+.standings em {color:var(--petrol);font-style:normal;font-weight:600;font-size:14px}
+.standings button {width:100%;margin-top:5px}
+.learning {margin:26px 0 14px;line-height:1.55}
+.game .learning h2 {margin:24px 0 10px;font-size:23px}
+.learning h2 svg {color:var(--petrol);width:21px}
+.learning article p {margin:5px 0 0}
+.completion footer button {width:100%;border:1px solid var(--rule);min-height:50px;margin-top:10px}
+@media(prefers-reduced-motion:no-preference){
+ .treatment [role=status],.achievement,.scorecard {animation:unlock .28s ease-out}
+ .meter i {animation:fill-meter .55s ease-out}
+ @keyframes unlock {from {transform:translateY(6px);opacity:.4}}
+ @keyframes fill-meter {from {transform:scaleX(0)}}
+}
+@media(max-width:355px){
+ .completion .scorecard {padding:17px}
+ .game .grade {gap:12px}
+}
+.game :is(.treatment,.completion,.decision-panel,.controls) button:focus-visible {outline:3px solid #ac572a;outline-offset:3px}
+.game .treatment button,.decision-panel .picks button {scroll-margin-bottom:160px}
+.game .scorecard small {display:flex}
