@@ -7,7 +7,7 @@ export type Topic =
   | 'family'|'surgery'|'tobacco'|'weight'|'edema'|'trauma'|'procedure'|'exposure'|'contact'
   | 'autoimmune'|'event'|'warning'|'recovery'|'palpitations'|'intake'|'vertigo'|'vision'
   | 'vomit'|'yellow'|'admission'|'speech'|'weakness'|'walking'|'consciousness'
-  | 'medicationTime'|'weightTime'|'cold'|'pressure'|'chest'|'lastWell'|'chills';
+  | 'unknown'|'fluid'|'medicationTime'|'weightTime'|'cold'|'pressure'|'chest'|'lastWell'|'chills';
 
 export type Facts = {opening:string;more:string;onsetAndMore?:string} & Partial<Record<Topic, string|number>>;
 

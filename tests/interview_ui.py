@@ -58,8 +58,14 @@ with sync_playwright() as pw:
             ask('¿Qué más siente?',r'^(Paciente|Familia|Pase clínico)(?!Eso no|Ese dato|¿)')
             expect(reply).not_to_contain_text(re.compile('amiodarona|palomas|anticoagulante|diurético|primer grado'))
             ask(question,clue)
+            if system=='Respiratorio' and i==3:
+                ask('¿Cuándo le extrajeron el líquido?', 'sacaron líquido')
+                ask('¿Suele beber líquido durante el día?', 'no lo sé')
+                ask('¿Y desde cuándo?', 'no lo sé')
             if system=='Respiratorio' and i==6:
                 ask('¿Y desde cuándo?', 'nueve meses')
+                ask('¿Desde cuándo se le hinchan los tobillos?', 'No tengo hinchazón')
+                ask('¿Cómo evolucionó?', 'No tengo hinchazón')
                 ask('¿Se agita?', 'semanas')
                 ask('¿Y desde cuándo?', 'semanas')
             if os.getenv('CAPTURE') and i==0:

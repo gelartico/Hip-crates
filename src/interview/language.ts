@@ -3,6 +3,7 @@ import type {Topic} from './catalog';
 // Spelling correction is limited to an interview vocabulary. Short words
 // (tos, ve, pie...) and ties are never guessed.
 const vocabulary = (
+  'suele suelen suelo sueles liquido liquidos hinchazon edema hinchados inflamados ' +
   'color costado familiar mejoro empeoro familia fuerza vertigo sintomas resfrio calor veces caida pecho '+
   'cuando cuanto cuantos tiempo empezo comenzo siente sintio pasa otros otras '+
   'fiebre escalofrios dolor duele puntada respirar falta aire agita acostado dormir almohadas '+
@@ -57,9 +58,8 @@ const topics:[Topic,RegExp][]=[
   ['autoimmune',/\b(autoinmun\w*|articula\w*|reumat\w*|raynaud|conectivo)/],
   ['tobacco',/\b(fum\w*|tabaco|tabaqui\w*|cigarr\w*|puchos?|vape\w*)/],
   ['weight',/\b(peso|kilos?|kilitos|kg|adelgaz\w*|engord\w*|masa corporal|perdio peso)/],
-  ['edema',/\b(edema\w*|hinch\w*|retiene liquido)/],
+  ['edema',/\b(edema\w*|h?inch\w*|retiene liquido|retencion de liquido|(?:piernas?|pies?|tobillos?) inflamad\w*|infl(?:a|ama)(?:n|ban|ron|d[oa]s?)? (?:las? |los? )?(?:piernas?|pies?|tobillos?)|inflamacion (?:en |de )?(?:las? |los? )?(?:piernas?|pies?|tobillos?))/],
   ['trauma',/\b(trauma\w*|golpeo|golpes?|lastimo|accidente)\b/],
-  ['procedure',/\b(evacu\w*|extrajeron|sacaron|dren\w*|liquido pleural|puncion)/],
   ['admission',/\b(intern\w*|ingreso|hospitaliz\w*|hospital)/],
   ['pressure',/\b(hiperten\w*|presion alta|presion elevada)/],
   ['history',/\b(anteced\w*|padece|historia clinica|enfermedades? (?:previas?|cronicas?)|alguna enfermedad|corazon|cardiac\w*|cardiop\w*|asma|problemas? de salud|patologias? previas?)/],
@@ -68,7 +68,6 @@ const topics:[Topic,RegExp][]=[
   ['palpitations',/\b(palpit\w*|latidos?|taquicardia)/],
   ['warning',/\b(antes|previo|prodrom\w*|avis\w*|nauseas?|sudor\w*|sudo|transpir\w*|sintio venir|se dio cuenta|senales?)/],
   ['recovery',/\b(recuper\w*|desperto|volvio en si|recobro|despues de (?:caer|desmayarse))/],
-  ['intake',/\b(ingest\w*|ingir\w*|comido|comio|come|comiendo|beb\w*|agua|hidrat\w*|liquidos|alimenta\w*)\b/],
   ['vomit',/\b(vomit\w*|devuelto|devolvio|arcadas?|emesis)/],
   ['yellow',/\b(amarill\w*|icter\w*|cambio\w* de color|color de (?:la piel|los ojos))/],
   ['vision',/\b(vision|vista|ve|veia|viendo|ver|diplopia|doble|duplica\w*|oscurec\w*)\b/],
@@ -90,4 +89,18 @@ const topics:[Topic,RegExp][]=[
   ['breath',/\b(agita\w*|aire|disnea|le cuesta tomar aire|respir\w*|ahog\w*|fatiga\w*|esfuerzo|jadea\w*|subir|sofoc\w*)/],
 ];
 
-export const subjectOf=(text:string)=>topics.find(([,pattern])=>pattern.test(text))?.[0];
+// Liquid is not a procedure. Require either a pleural cue or an extraction
+// with a compatible object. A bare mention needs clarification.
+const intake=/\b(beb\w*|inger\w*|ingir\w*|ingier\w*|ingest\w*|hidrat\w*|comido|comio|come|comiendo|alimenta\w*)\b/;
+const fluid=/\b(liquidos?|agua)\b/;
+const pleural=/\b(pleura|pleural(?:es)?|derrame|pulmon(?:es)?|torax|pecho)\b/;
+const extraction=/\b(extrajeron|extraer|extraccion|sacar\w*|saco|quitar\w*|retirar\w*|evacua\w*|dren\w*|puncion)\b/;
+export function subjectOf(text:string):Topic|undefined {
+  if (intake.test(text) || (fluid.test(text) && /\b(tom\w*|consum\w*|vasos?|al dia|por dia|a diario)\b/.test(text)))return 'intake';
+  if (/\b(retiene|retencion de) liquidos?\b/.test(text))return 'edema';
+  if (extraction.test(text) && (fluid.test(text)||pleural.test(text)))return 'procedure';
+  if (fluid.test(text) && pleural.test(text))return 'procedure';
+  if (/\b(toracocentesis|drenaje|drenaron|puncion)\b/.test(text))return 'procedure';
+  if (fluid.test(text))return 'fluid';
+  return topics.find(([,pattern])=>pattern.test(text))?.[0];
+}
