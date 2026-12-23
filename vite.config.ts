@@ -5,6 +5,9 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(({mode}) => {
+  const pilot = process.env.VERCEL
+    ? process.env.VERCEL_ENV==='preview' && process.env.VERCEL_GIT_COMMIT_REF==='preview/razonamiento-v2'
+    : mode==='pilot';
   const faculty = process.env.VERCEL
     ? process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'borrador/docente-08-37-51'
     : mode === 'docente';
@@ -20,10 +23,20 @@ export default defineConfig(({mode}) => {
     define: {
       'import.meta.env.PHOTO_DEMO':JSON.stringify(process.env.VERCEL_ENV==='preview'&&['preview/fotos-perfil','preview/auditoria-movil'].includes(process.env.VERCEL_GIT_COMMIT_REF??'')),
       // Never connect this isolated UX preview to the student database.
-      ...(['preview/decidir-recompensa','preview/entrevista-natural','preview/fotos-perfil','preview/auditoria-movil'].includes(process.env.VERCEL_GIT_COMMIT_REF??'') && process.env.VERCEL_ENV==='preview'
+      ...(['preview/decidir-recompensa','preview/entrevista-natural','preview/fotos-perfil','preview/auditoria-movil','preview/razonamiento-v2'].includes(process.env.VERCEL_GIT_COMMIT_REF??'') && process.env.VERCEL_ENV==='preview'
         ? {'import.meta.env.VITE_SUPABASE_URL':'undefined','import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY':'undefined'}:{}),
       'import.meta.env.FACULTY': JSON.stringify(faculty), __LOCAL_STUDY__: JSON.stringify(candidate), 'import.meta.env.TEACHER_BUILD': JSON.stringify(teacherBuild)},
-    plugins: [react(), tailwindcss()],
+    plugins: [react(), tailwindcss(), pilot && {
+      name:'isolated-review',
+      transformIndexHtml:{order:'pre',handler:html=>html.replace('/src/main.tsx','/pilot/main.tsx')},
+      async closeBundle(){
+        if(!process.env.VERCEL)return;
+        const {build}=await import('esbuild');
+        const {randomBytes}=await import('node:crypto');
+        await build({entryPoints:['pilot/entry.ts'],outfile:'api/pilot.mjs',bundle:true,platform:'node',format:'esm',
+          define:{BUILD_SECRET:JSON.stringify(randomBytes(32).toString('hex'))}});
+      }
+    }],
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),

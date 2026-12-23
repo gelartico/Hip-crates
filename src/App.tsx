@@ -25,7 +25,6 @@ import { WelcomeStageModal } from './components/WelcomeStageModal';
 import { OrderResolution } from './utils/orderSystem';
 import { processStudentInteraction } from './utils/clinicalEngine';
 import { medicalAudio } from './utils/audioSynth';
-import { getClientGeminiApiKey } from './utils/geminiClient';
 import { X } from 'lucide-react';
 import './components/mission.css';
 import confetti from 'canvas-confetti';

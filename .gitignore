@@ -9,3 +9,6 @@ coverage/
 !.env.example
 
 __pycache__/
+
+# Generated only for an isolated Vercel review build
+/api/pilot.mjs

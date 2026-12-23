@@ -15,7 +15,8 @@ app.all('/api/photo',photo);
 app.use(express.json());
 
 // Initialize GoogleGenAI with safe environment variable detection
-const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
+// Legacy development tools must not start external calls when a key is present.
+const apiKey = process.env.ENABLE_LEGACY_AI==='true' ? process.env.GEMINI_API_KEY : undefined;
 const ai = apiKey
   ? new GoogleGenAI({
       apiKey,
