@@ -14,7 +14,7 @@ export function Portrait({children,revision,user,period,scope,preview}:{
   const [photo,setPhoto]=useState<{url:string;key:string}>();
   const key=[revision,user,period,scope].join('/');
   useEffect(()=>{
-    if(!revision&&!preview)return;
+    if(!revision&&!preview){setPhoto(undefined);return}
     let active=true,url='';
     const read=preview?Promise.resolve(preview):user?ownPhoto(user):photoRequest('GET',revision!,undefined,{period:period!,scope:scope!});
     read.then(blob=>{
@@ -22,7 +22,7 @@ export function Portrait({children,revision,user,period,scope,preview}:{
     }).catch(()=>{/* Keep the student's selected icon when offline. */});
     return ()=>{active=false;if(url)URL.revokeObjectURL(url)};
   },[key,preview]);
-  return photo?.key===key?<img className="portrait" alt="" src={photo.url}/>:children;
+  return (preview||revision)&&photo?.key===key?<img className="portrait" alt="" src={photo.url}/>:children;
 }
 
 function Cropper({image,busy,apply,cancel,error}:{image:HTMLImageElement;busy:boolean;

@@ -24,6 +24,9 @@ def run(pw,engine,width):
     page=browser.new_page(**options)
     page.set_default_timeout(12000)
     errors=[]
+    assert not page.context.cookies()
+    if demo:
+        page.on('request',lambda r:errors.append('Unexpected backend request') if 'supabase.' in r.url or '/api/photo' in r.url else None)
     page.on('pageerror',lambda e:errors.append(str(e)))
     # WebKit does not expose Blob bytes through request.post_data_buffer.
     page.add_init_script("""const original = window.fetch;
