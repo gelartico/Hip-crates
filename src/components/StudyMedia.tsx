@@ -14,7 +14,7 @@ export function StudyMedia({patient,log}:{patient:ClinicalCase;log:NursingLogEnt
   }
   useLayoutEffect(centerImage,[zoom]);
   const study = studyResult(patient,log);
-  if (!study) return null;
+  if (!study) return <p className="study-empty">Solo informe. Este estudio no tiene imagen adjunta.</p>;
   const media = study.media;
   if (!media) return <p className="study-empty">{study.modality} · Solo informe. Este estudio no tiene imagen adjunta.</p>;
   if (failed) return <p className="study-empty" role="status">{study.modality} · La imagen no pudo cargarse. Puedes leer el informe debajo.</p>;

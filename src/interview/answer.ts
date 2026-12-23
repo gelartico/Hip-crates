@@ -105,6 +105,12 @@ export function interview(source:Source,input:string,previous?:Context){
   if(!facts || input.length>500)return answer(clarify);
   const full=normalize(input);
   if(restricted.test(full))return answer(unknown);
+  // Keep an unknown fever distinct from the documented dry cough.
+  if(id==='EPI-03' && /\b(fiebre|temperatura|calentura)\b/.test(full) &&
+    /\b(flemas?|expector\w*|esputo|mucosidad|tos)\b/.test(full) && !attribute(full)){
+    context.focus='cough';
+    return answer('De la fiebre no estoy seguro. '+facts.cough);
+  }
   const parts=input.split(/[?¿!¡;,.\n]+|\s+(?:y|e)\s+/i).map(normalize).filter(Boolean);
   const replies=new Set<string>();
   // Suggested questions keep their authored answer even if they contain "y".

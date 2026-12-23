@@ -403,7 +403,7 @@ export default function App() {
     const newLog: NursingLogEntry = {
       changes: changes(vitals, effect),
       id: `log-${Date.now()}`,
-      timestamp: timeFormatted,
+      timestamp: scene?.provisional?'':timeFormatted,
       department: resolution.department,
       afterMessages: patientMessages.length,
       orderText,

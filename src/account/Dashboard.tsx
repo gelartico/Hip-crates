@@ -1,10 +1,11 @@
+import {Trust} from '../components/Trust';
 import { useState,useEffect,type ReactNode } from 'react';
 import { ArrowRight, Award, ChartNoAxesCombined, Flame, GraduationCap, Home, ShieldCheck, Stethoscope, Trophy, UserRound } from 'lucide-react';
 import { useAccount } from './Session';
 import { Portrait } from './PhotoEditor';
 import { Avatar,Profile } from './Profile';
 import { stats,zone } from './stats';
-import { rpc,type Position } from './backend';
+import { db,google,rpc,type Position } from './backend';
 
 export type Catalog={id:string;title:string;system:string}[];
 export type Page='home'|'select'|'ranking'|'profile'|'progress';
@@ -63,11 +64,21 @@ function League({go}:{go:Navigate}){
 
 function Progress({catalog,go}:{catalog:Catalog;go:Navigate}){
   const {history,profile}=useAccount();
+  const [status,setStatus]=useState('');
+  async function connect(){
+    setStatus('Conectando…');
+    try{
+      const {error}=await db!.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+'/'}});
+      if(error)throw error;
+    }catch{setStatus('No se pudo iniciar sesión. Reintenta.')}
+  }
   const {level,xp,performance,streak,mastered}=stats(history);
   return <>
     <small>Trayectoria personal</small><h1>Mi progreso</h1>
     {!profile?<div className="empty"><GraduationCap size={36}/><h2>Práctica como invitado</h2>
-      <p>Necesitas una cuenta para guardar el historial y sumar experiencia.</p></div>:<>
+      <p>Necesitas una cuenta para guardar el historial y sumar experiencia.</p>
+      {google?<button className="primary" disabled={status==='Conectando…'} onClick={connect}>Continuar con Google</button>:<p>Google no está habilitado en esta vista.</p>}
+      {status&&<p role="status">{status}</p>}</div>:<>
       <section className="level"><div><span>Nivel {level}</span><b>{xp} XP</b></div>
         <progress value={xp%300} max={300}/><p>{300-xp%300} XP para subir de nivel</p></section>
       <div className="stats"><div><strong>{history.length}</strong>Guardias</div>
@@ -122,6 +133,7 @@ export function Dashboard({page,go,catalog,children}:{page:Page;go:Navigate;cata
         {page==='progress'&&<>{failed&&<p>No se pudo actualizar el historial.</p>}<Progress catalog={catalog} go={go}/></>}
         {page==='ranking'&&<League go={go}/>}
       </main>}
+      <Trust/>
     </div>
     <nav aria-label="Principal" className="bottom">{links.map(([tab,name,Icon])=>
       <button key={tab} aria-current={page===tab||page==='progress'&&tab==='home'?'page':undefined} onClick={()=>go(tab)}><Icon size={21}/>{name}</button>)}</nav>

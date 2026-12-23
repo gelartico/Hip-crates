@@ -1,3 +1,4 @@
+import {Trust} from '../components/Trust';
 import { createContext,useContext,useEffect,useState,useRef, type ReactNode } from 'react';
 import { ArrowRight, LoaderCircle, LogIn } from 'lucide-react';
 import { db,email,google,readResults,type Student,type School,type Result } from './backend';
@@ -64,6 +65,7 @@ function Access({guest}:{guest:()=>void}){
       {message && <p role="alert">{message}</p>}
       {mode==='start' && <button className="guest-play" onClick={guest}>Jugar como invitado <ArrowRight size={19}/></button>}
     </section>
+    <Trust/>
   </main>;
 }
 

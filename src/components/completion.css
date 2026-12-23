@@ -57,3 +57,39 @@
 .game :is(.treatment,.completion,.decision-panel,.controls) button:focus-visible {outline:3px solid #ac572a;outline-offset:3px}
 .game .treatment button,.decision-panel .picks button {scroll-margin-bottom:160px}
 .game .scorecard small {display:flex}
+.game .telemetry {grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 0;padding:10px 4px}
+.telemetry div:nth-child(4){border:0}
+.telemetry strong {line-height:1.14;font-variant-numeric:tabular-nums}
+.telemetry p {grid-column:1/-1;margin:0;color:#bdebdc}
+.telemetry .changed strong:before {content:"◆ ";font-size:12px}
+.game .rule,.round-summary,.study-count {background:var(--wash);padding:12px 15px;border-radius:14px;font-size:14px}
+.game .rule p {margin:3px 0;color:var(--ink)}
+.round-summary {margin-top:8px;padding-block:0}
+.round-summary p {padding-bottom:10px}
+.mission .controls {z-index:3}
+.mission .deciding {padding-bottom:calc(var(--dock,0px) + env(safe-area-inset-bottom))}
+.mission .decision-panel :is(input,button,li,article) {scroll-margin-bottom:calc(var(--dock,0px) + 10px)}
+.game .choices button small {letter-spacing:.03em;font-size:11px;margin:4px 0 0}
+.game .launch button svg,.account .empty button svg {flex:none}
+.account .empty button,.game .launch>button:not(.primary,.option) {padding:10px 14px;min-height:46px;gap:10px}
+@media(min-width:900px){
+
+ .game .deciding .arrival {display:flex}
+}
+.game .trust {display:flex;justify-content:center;flex-wrap:wrap;gap:0 14px;padding:10px 0}
+.game .trust>button {font-size:13px;text-decoration:underline;text-underline-offset:3px;color:var(--petrol);min-height:44px}
+.game .trust dialog {margin:auto;max-height:88dvh;width:min(92vw,460px);padding:20px;background:var(--paper);color:var(--ink);border-radius:18px;overscroll-behavior:contain}
+.trust dialog::backdrop {background:#0b302ec4}
+.game .trust dialog :is(p,label) {display:block;font-size:15px;line-height:1.5;margin:14px 0}
+.game .trust dialog :is(button,textarea,select){width:100%;margin-top:6px}
+.game .trust dialog :is(textarea,select){background:white;border:1px solid var(--rule);padding:10px;font-size:16px}
+.game .cancel-note {display:block;color:var(--petrol);font-weight:600}
+.game .decide-guide {font-size:14px}
+.game .rule {margin-bottom:10px}
+.game .trust dialog h3 {font:26px Georgia,serif}
+@media(prefers-reduced-motion:no-preference){
+ .game .treatment[data-applied=true] {animation:admit .2s ease-out}
+}
+.mission:has(.deciding)>header {position:sticky;top:0;z-index:2;background:var(--paper)}
+.deciding section,.deciding input,.deciding button {scroll-margin-top:76px}
+@media(max-height:420px){.mission:has(.deciding)>header {position:static}}

@@ -1,0 +1,55 @@
+"""Student guest release. Test delayed findings, safe-area-sized padding and minimal feedback."""
+import os
+from playwright.sync_api import sync_playwright,expect
+
+with sync_playwright() as pw:
+    b=pw.webkit.launch(executable_path=os.getenv('WEBKIT_EXECUTABLE'))
+    p=b.new_page(**{**pw.devices['iPhone 13'],'viewport':{'width':320,'height':630},'device_scale_factor':1})
+    p.set_default_timeout(12000)
+    requests=[]
+    p.on('request',lambda r:requests.append(r.url))
+    p.goto(os.environ['BASE_URL'])
+    def tap(label):
+        p.get_by_role('button',name=label,exact=True).first.tap()
+    for label in ['Política de privacidad','Términos']:
+        tap(label)
+        expect(p.get_by_role('dialog')).to_contain_text('Borrador')
+        tap('Cerrar')
+    for label in ['Jugar como invitado','Jugar guardia','Elegir sistema','Neurológico']:
+        tap(label)
+    p.locator('button.option').last.tap()
+    tap('Atender')
+    m=p.locator('.telemetry')
+    expect(m).not_to_contain_text('186/102')
+    tap('Explorar')
+    tap('Aspecto general')
+    expect(m).to_contain_text('186/102')
+    tap('Estudios')
+    p.locator('.choices > div:not(.hint) > button').first.tap()
+    expect(m).not_to_contain_text('normal')
+    expect(p.locator('.study-count')).to_contain_text('pendientes de revisar · 1')
+    p.locator('.feedback button').tap()
+    expect(p.locator('.study-report')).to_contain_text('normal')
+    tap('Volver al box')
+    expect(p.locator('.study-count')).to_contain_text('(1/1)')
+    expect(m).to_contain_text('normal')
+    expect(p.locator('.ready-study')).to_contain_text('Resultado revisado')
+    tap('Ficha y registro')
+    assert '08:00' not in p.locator('body').inner_text()
+    tap('Volver al box')
+    tap('Decidir')
+    p.add_style_tag(content='.mission .controls{padding-bottom:34px}')
+    p.get_by_label('Hipótesis',exact=True).fill('No copiar esta hipótesis')
+    p.get_by_label('Hipótesis',exact=True).blur()
+    p.locator('.treatment').last.locator('button').tap()
+    p.evaluate('window.scrollTo(0,document.documentElement.scrollHeight)')
+    p.wait_for_timeout(450)
+    assert p.locator('.submission li').evaluate('el=>el.getBoundingClientRect().bottom<=document.querySelector(".controls").getBoundingClientRect().top')
+    tap('Finalizar guardia')
+    tap('¿Encontraste un error en este caso?')
+    p.locator('textarea').fill('Prueba local')
+    start=len(requests)
+    with p.expect_download() as d:tap('Descargar reporte')
+    assert d.value.path().read_text()=='Guardia · ACV-03\nRúbrica · 831a815-v1\nInterfaz\nPrueba local'
+    assert not any(url.startswith('http') for url in requests[start:])
+    print('OK privacy, gated vitals and studies, 34px inset, last item and minimal report')

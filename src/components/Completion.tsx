@@ -1,3 +1,4 @@
+import {Trust} from '../components/Trust';
 import {useEffect,useState} from 'react';
 import {ArrowRight, Award, Check, CheckCircle2, CircleAlert, CircleHelp, RotateCcw, Trophy, X} from 'lucide-react';
 import type {ClinicalCase, NursingLogEntry, ChatMessage,VitalSigns} from '../types/clinical';
@@ -120,6 +121,7 @@ export function Completion({patient,scene,logs,messages,vitals,decision,previous
       {saved&&<p>Rúbrica {saved.result.version} · Valor del intento {saved.result.xp} XP</p>}
       <RecordLog messages={messages} logs={logs} speaker={scene?.speaker}/>
     </details>
+    <Trust result caseId={patient.id} version={saved?.result.version}/>
     <footer>
       <button disabled={unresolved||saving} className="primary" onClick={()=>go('next')}>Siguiente guardia <ArrowRight size={18}/></button>
       <button disabled={unresolved||saving} onClick={retry}><RotateCcw size={17}/>Reintentar esta guardia</button>

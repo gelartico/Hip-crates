@@ -5,7 +5,7 @@ import os
 from playwright.sync_api import sync_playwright, expect
 from tutorial import practice, selector
 
-PROFILES = [(320, 568), (375, 667), (390, 844), (430, 932)]
+PROFILES = [(320, 568), (360, 760), (375, 667), (390, 844), (430, 932)]
 
 
 def check_end(page, selector, *, long=False):

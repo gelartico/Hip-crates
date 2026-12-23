@@ -1,3 +1,4 @@
+import {Trust} from '../components/Trust';
 import { useLayoutEffect, useState } from 'react';
 import { Tutorial, type TutorialChoice } from './Tutorial';
 import { RotateCcw, GraduationCap, ArrowLeft, ArrowRight, Brain, ChevronRight, HeartPulse, Hospital, Layers, Shuffle, Stethoscope, Wind } from 'lucide-react';
@@ -97,7 +98,7 @@ export function Launch({initialPage,patient, scene, start, approved, selectCase}
         <button key={m.id} className="option" onClick={() => choose(m)}>
           <span>{m.title}<small>{m.difficulty}</small></span><ChevronRight/>
         </button>)}
-      <button onClick={() => setPage('select')}>Volver al selector</button>
+      <button onClick={() => setPage('select')}><ArrowLeft size={18}/> Volver al selector</button>
     </>}
     {(scene || selected) && page === 'intake' && <>
       <h1>Recibir paciente</h1>
@@ -110,6 +111,7 @@ export function Launch({initialPage,patient, scene, start, approved, selectCase}
       </section>
       <button className="primary" onClick={() => {if (scene || selected) start()}}>Atender <ArrowRight/></button>
     </>}
+    {page!=='select'&&<Trust/>}
   </main>;
   if(page==='intake'||page==='systems'||page==='cases') return menu;
   return <Dashboard page={page} catalog={enabled} go={tab=>{selectCase(respiratoryId);setPage(tab)}}>{menu}</Dashboard>;

@@ -1,8 +1,10 @@
+import {Trust} from '../components/Trust';
 import { ConductControls } from './ConductControls';
 import { useLayoutEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, ChevronRight } from 'lucide-react';
 import type { ClinicalCase } from '../types/clinical';
 import { processStudentInteraction } from '../utils/clinicalEngine';
+import {patientArt} from './Monitor';
 import { Monitor, questions, tabs } from './Mission';
 
 export type TutorialChoice = 'complete' | 'skipped';
@@ -11,12 +13,13 @@ const steps = [
   {hint:'Pregunta cuándo empezó la fiebre.', action:questions[0], label:'Paciente'},
   {hint:'Revisa un hallazgo del examen físico.', action:'Examinar la piel', label:'Exploración'},
   {hint:'Abre el informe del laboratorio.', action:'Resultado listo · Hemograma', label:'Hemograma'},
-  {hint:'Toca Aplicar y comprueba el registro.', action:'Aplicar', label:'Conducta registrada'},
+  {hint:'Prueba las dos reglas de registro. Cada guardia usa una.', action:'Aplicar', label:'Conducta registrada'},
 ];
 
 export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:(choice:TutorialChoice)=>void}) {
   const [index,setIndex] = useState(0);
 
+  const [plan,setPlan]=useState('');
   const [registered,setRegistered] = useState<string[]>([]);
   const [results,setResults] = useState<string[]>([]);
   const [title,Icon] = tabs[index];
@@ -55,12 +58,11 @@ export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:(choice:
         <p>{step.hint}</p>
       </div>
       {last ? <>
-        <small>Qué sospechas</small>
-        <p>Causa por determinar</p>
-        <small>Qué vas a hacer</small>
+        <h2>Medidas acumulativas</h2>
+        <p>En un cuadro respiratorio, practica dos medidas independientes.</p>
         <p>Repite esto por cada conducta que quieras aplicar.</p>
         <ConductControls
-          options={['Medida de práctica A','Medida de práctica B'].map(title => ({
+          options={['Oxígeno nasal','Control de la fiebre'].map(title => ({
             id:title, title, registered:registered.includes(title),
           }))}
           register={choice => {
@@ -73,9 +75,13 @@ export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:(choice:
           <small>Conductas registradas</small>
           {result ? <ul>{registered.map(title => <li key={title}>{title}</li>)}</ul> : 'Ninguna'}
         </div>
+        <h2>Plan único</h2>
+        <p>Tras un desmayo, registra un plan y prueba a cambiarlo. Son ejemplos de práctica, sin indicación de cuál elegir.</p>
+        <ConductControls singlePlan register={setPlan} options={['Evaluación urgente monitorizada','Educación y medidas preventivas'].map(title=>({title,id:title,registered:title===plan}))}/>
+        <p aria-live="polite">Plan actual · {plan||'Sin registrar'}</p>
       </> : <>
         <div className="arrival">
-          <img src="/paciente.svg" alt="" width="50" height="55"/>
+          <img src={patientArt(patient)} alt="" width="50" height="55"/>
           <b>Paciente de {patient.age} años</b>
         </div>
         <Monitor vitals={patient.initialVitals} initial={patient.initialVitals}/>
@@ -92,6 +98,7 @@ export function Tutorial({patient,finish}:{patient:ClinicalCase; finish:(choice:
         {result ? 'En la guardia, revisa el resumen y toca «Finalizar guardia».' :
           'Solo las conductas registradas aparecen en el resumen de «Finalizar guardia».'}
       </div>}
+      <Trust/>
     </article>
     <footer>
       <div>

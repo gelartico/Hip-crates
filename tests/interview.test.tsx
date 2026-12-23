@@ -126,3 +126,22 @@ test('En una pregunta doble se unen los hallazgos sin repetir el mismo síntoma'
   assert.equal(ask('EPI-03',q).text.match(/tos seca/g)?.length,1);
   assert.match(ask('ACV-01',q).text,/65 minutos.*derecho/);
 });
+
+test('EPI-03 · preguntas de auditoría desde cero, sin convertir desconocimiento en negación',()=>{
+  for(const q of ['¿Hace cuánto empezó?', 'hace cuanto empeso', '¿Cuándo comenzó?'])
+    assert.match(ask('EPI-03',q).text,/semanas/);
+  for(const q of ['¿Tiene fiebre o expectoración?', '¿Tiene flemas y fiebre?', 'fiebre o esputo']){
+    const reply=ask('EPI-03',q);
+    assert.match(reply.text,/fiebre no estoy seguro.*tos seca/i);
+    assert.doesNotMatch(reply.text,/no tengo fiebre/i);
+  }
+});
+for(const [id,{general}] of Object.entries(cases)){
+  test(id+' · paráfrasis abierta sin filtrar antecedentes',()=>{
+    for(const q of ['¿Alguna otra molestia?', '¿Qué más sintió?', '¿Otros síntomas?']){
+      const {text}=ask(id,q);
+      assert.match(text,general);
+      assert.doesNotMatch(text,privateFacts);
+    }
+  });
+}

@@ -42,13 +42,20 @@ def practice(p):
         controls(p, index)
         if index == 3:
             expect(p.locator('.practice')).to_contain_text('Repite esto por cada conducta que quieras aplicar')
-            for i, name in enumerate(['Medida de práctica A','Medida de práctica B']):
+            for i, name in enumerate(['Oxígeno nasal','Control de la fiebre']):
                 card=p.locator('.practice .treatment').filter(has_text=name)
                 card.locator('strong').click()
                 expect(p.locator('.practice li')).to_have_count(i)
                 card.locator('button').click()
                 expect(p.locator('.practice li')).to_have_count(i+1)
                 expect(p.locator('.practice li').last).to_have_text(name)
+            button(p,'Registrar plan').first.click()
+            button(p,'Reemplazar plan').click()
+            button(p,'Conservar plan actual').click()
+            expect(p.locator('.practice')).to_contain_text('Plan actual · Evaluación')
+            button(p,'Reemplazar plan').click()
+            button(p,'Confirmar reemplazo').click()
+            expect(p.locator('.practice')).to_contain_text('Plan actual · Educación')
         else:
             p.locator('.try-action').click()
         expect(p.locator('.feedback')).to_contain_text(result)

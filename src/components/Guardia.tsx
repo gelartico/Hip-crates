@@ -40,7 +40,7 @@ export function RecordLog({messages, logs, speaker}: {speaker?:string; messages:
       <p>{m.text.replaceAll('*','')}</p>
       {m.changes && <b>{m.changes}</b>}
       {logs.slice(1).filter(l => l.afterMessages === i+1).map(l =>
-        <article key={l.id}><small>{l.timestamp} · {l.orderText}</small>
+        <article key={l.id}><small>{l.timestamp && l.timestamp+' · '}{l.orderText}</small>
           <p>{l.responseText}</p>{l.changes && <b>{l.changes}</b>}
         </article>)}
     </li>)}
@@ -69,7 +69,7 @@ export function Review({scene,patient, actions, messages, logs, previous, retry,
       {before && <p>Intento anterior: {before.scorePercent}%</p>}
       <section><small>Hipótesis · No se califica</small><p>{decision.hypothesis}</p>
         {!!actions.length && <><small>Conductas registradas</small>
-          {logs.filter(l => l.actionId).map(l => <p key={l.id}>{l.timestamp} · {l.orderText}</p>)}</>}
+          {logs.filter(l => l.actionId).map(l => <p key={l.id}>{l.timestamp && l.timestamp+' · '}{l.orderText}</p>)}</>}
       </section>
     </>}
     <h2>{patient.targetDiagnosis}</h2>
