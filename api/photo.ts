@@ -37,7 +37,7 @@ export default async function photo(req:IncomingMessage,res:ServerResponse){
   const url=process.env.VITE_SUPABASE_URL;
   const key=process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if(process.env.VERCEL_ENV==='preview'||!url||!key||!secret)return end(503);
+  if((process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF!=='preview/cuentas-progreso')||!url||!key||!secret)return end(503);
   const authorization=req.headers.authorization;
   if(!authorization?.startsWith('Bearer '))return end(401);
   const auth={persistSession:false,autoRefreshToken:false,detectSessionInUrl:false};
