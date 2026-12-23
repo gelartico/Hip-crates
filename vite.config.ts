@@ -18,8 +18,9 @@ export default defineConfig(({mode}) => {
   const candidate = manifest ? JSON.parse(readFileSync(manifest,'utf8')) : null;
   return {
     define: {
+      'import.meta.env.PHOTO_DEMO':JSON.stringify(process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='preview/fotos-perfil'),
       // Never connect this isolated UX preview to the student database.
-      ...(['preview/decidir-recompensa','preview/entrevista-natural'].includes(process.env.VERCEL_GIT_COMMIT_REF??'') && process.env.VERCEL_ENV==='preview'
+      ...(['preview/decidir-recompensa','preview/entrevista-natural','preview/fotos-perfil'].includes(process.env.VERCEL_GIT_COMMIT_REF??'') && process.env.VERCEL_ENV==='preview'
         ? {'import.meta.env.VITE_SUPABASE_URL':'undefined','import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY':'undefined'}:{}),
       'import.meta.env.FACULTY': JSON.stringify(faculty), __LOCAL_STUDY__: JSON.stringify(candidate), 'import.meta.env.TEACHER_BUILD': JSON.stringify(teacherBuild)},
     plugins: [react(), tailwindcss()],

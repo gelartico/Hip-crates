@@ -1,3 +1,4 @@
+import photo from './api/photo';
 import express, { Request, Response } from 'express';
 import path from 'path';
 import dotenv from 'dotenv';
@@ -10,6 +11,7 @@ dotenv.config();
 const app = express();
 const PORT = 3000;
 
+app.all('/api/photo',photo);
 app.use(express.json());
 
 // Initialize GoogleGenAI with safe environment variable detection

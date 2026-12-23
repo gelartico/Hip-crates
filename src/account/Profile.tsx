@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Activity, Brain, Flower, HeartPulse, Orbit, Stethoscope } from 'lucide-react';
 import { useAccount } from './Session';
+import {PhotoEditor} from './PhotoEditor';
+import {photoRequest} from './photo';
 import { rpc } from './backend';
 
 const icons=[HeartPulse,Brain,Orbit,Stethoscope,Flower,Activity];
@@ -28,21 +30,26 @@ export function Profile(){
     }finally{setBusy(false)}
   }
   async function exit(erase=false){
-    if(erase && !window.confirm('¿Eliminar tu cuenta, tus partidas y tu posición de forma permanente?'))return;
+    if(erase && !window.confirm('¿Eliminar tu cuenta, tu foto, tus partidas y tu posición de forma permanente?'))return;
     setBusy(true);
     try{
-      if(erase) await rpc('erase_student');
+      if(erase){
+        if(p?.photo_revision)await photoRequest('DELETE',p.photo_revision);
+        await rpc('erase_student');
+      }
       await leave();
     }catch{setMessage('No se pudo completar la operación. Comprueba tu conexión.')}
     finally{setBusy(false)}
   }
   if(!user)return <><h1>Perfil de invitado</h1><p>Juega sin cuenta. Tus partidas no se guardan en la clasificación ni en otros dispositivos.</p>
+    {import.meta.env.PHOTO_DEMO&&<PhotoEditor icon={<Avatar index={portrait}/>} busy={busy} setBusy={setBusy} demo/>}
     <button className="primary" onClick={()=>exit()}>Volver al acceso</button></>;
   return <>
     <small>Tu identidad en Hipócrates</small>
     <h1>{p?'Mi perfil':'Crea tu perfil'}</h1>
+    {p?.photo_revision!==undefined&&<PhotoEditor icon={<Avatar index={portrait}/>} busy={busy} setBusy={setBusy}/>}
     <form onSubmit={e=>{e.preventDefault();save(new FormData(e.currentTarget))}}>
-      <fieldset><legend>Avatar</legend><div className="portraits">{icons.map((_,i)=>
+      <fieldset><legend>{p?.photo_revision?'Avatar de respaldo':'Avatar'}</legend><div className="portraits">{icons.map((_,i)=>
         <button key={i} aria-label={labels[i]} aria-pressed={i===portrait} type="button" onClick={()=>setPortrait(i)}>
           <Avatar index={i}/></button>)}</div></fieldset>
       <div className="names">

@@ -1,6 +1,7 @@
 import { useState,useEffect,type ReactNode } from 'react';
 import { ArrowRight, Award, ChartNoAxesCombined, Flame, GraduationCap, Home, ShieldCheck, Stethoscope, Trophy, UserRound } from 'lucide-react';
 import { useAccount } from './Session';
+import { Portrait } from './PhotoEditor';
 import { Avatar,Profile } from './Profile';
 import { stats,zone } from './stats';
 import { rpc,type Position } from './backend';
@@ -14,12 +15,17 @@ function League({go}:{go:Navigate}){
   const {profile}=useAccount();
   const [period,setPeriod]=useState('month');
   const [scope,setScope]=useState('global');
+  type Face={handle:string;avatar:number;revision:string|null};
+  const [faces,setFaces]=useState<Face[]>([]);
   const [board,setBoard]=useState<Position[]>();
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
     if(!profile?.competing)return;
     let current=true;
-    setBoard(undefined);setFailed(false);
+    setBoard(undefined);setFailed(false);setFaces([]);
+    if(profile.photo_revision!==undefined){
+      rpc<Face[]>('league_faces',{period,scope}).then(rows=>{if(current)setFaces(rows)}).catch(()=>{});
+    }
     rpc<Position[]>('league',{period,scope}).then(rows=>{if(current)setBoard(rows)})
       .catch(()=>{if(current)setFailed(true)});
     return ()=>{current=false};
@@ -44,8 +50,12 @@ function League({go}:{go:Navigate}){
       {failed?<p role="alert">No se pudo cargar el ranking.</p>:!board?<p>Consultando posiciones…</p>:<>
         <div className="league"><Trophy/><b>{mine?'Tu posición · '+mine.place+'º':'Sin posición todavía'}</b><span>{mine&&mine.points+' XP'}</span></div>
         {!board.length?<p>Aún no hay entregas en este grupo.</p>:<><h2>Primeros puestos</h2>
-          {board.slice(0,10).map(row=><div className={'line '+(row.mine?'is-me':'')} key={row.handle}>
-            <b>{row.place}º</b><span>{row.handle}{row.mine?' · Tú':''}</span><b>{row.points} XP</b></div>)}</>}
+          {board.slice(0,10).map(row=>{
+            const face=faces.find(f=>f.handle===row.handle);
+            return <div className={'line '+(row.mine?'is-me':'')} key={row.handle}>
+            <b>{row.place}º</b>
+            {face&&<Portrait revision={face.revision} period={period} scope={scope}><Avatar index={face.avatar}/></Portrait>}
+            <span className="player-name">{row.handle}{row.mine?' · Tú':''}</span><b>{row.points} XP</b></div>})}</>}
       </>}
     </>}
   </>;
@@ -85,7 +95,7 @@ function Progress({catalog,go}:{catalog:Catalog;go:Navigate}){
 }
 
 export function Dashboard({page,go,catalog,children}:{page:Page;go:Navigate;catalog:Catalog;children:ReactNode}){
-  const {profile,history,refresh}=useAccount();
+  const {profile,history,refresh,user}=useAccount();
   const [failed,setFailed]=useState(false);
   useEffect(()=>{
     if(page==='progress')refresh().catch(()=>setFailed(true));
@@ -95,7 +105,7 @@ export function Dashboard({page,go,catalog,children}:{page:Page;go:Navigate;cata
     <div className="shell-body">
       <div className="mast">
         <button onClick={()=>go('home')} aria-label="Hipócrates: inicio"><img width="32" alt="" src="/hipocrates.svg"/>Hipócrates</button>
-        <button onClick={()=>go('profile')}>{profile?.alias??'Invitado'} <Avatar index={profile?.avatar??0}/></button>
+        <button onClick={()=>go('profile')}>{profile?.alias??'Invitado'} <Portrait user={user??undefined} revision={profile?.photo_revision}><Avatar index={profile?.avatar??0}/></Portrait></button>
       </div>
       {page==='select'?children:<main className="hub">
         {page==='home'&&<>

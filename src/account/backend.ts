@@ -9,7 +9,7 @@ export const db=url && key ? createClient(url,key,{
 export const google=!!db && import.meta.env.VITE_GOOGLE_LOGIN==='true';
 export const email=!!db && import.meta.env.VITE_EMAIL_LOGIN==='true';
 
-export type Student={first_name:string;last_name:string;alias:string;institution:string;campus:string|null;avatar:number;competing:boolean};
+export type Student={first_name:string;last_name:string;alias:string;institution:string;campus:string|null;avatar:number;competing:boolean;photo_revision?:string|null;photo_shared?:boolean};
 export type School={id:string;label:string;campuses:string[]};
 export type Result={id:string;case_id:string;system_id:string;finished_at:string;version:string;passed:number;criteria:number;outcome:string;xp:number};
 export type Position={place:number;handle:string;points:number;mine:boolean};

@@ -1,0 +1,23 @@
+.account .photo-edit {margin:18px 0;border:1px solid var(--rule);background:#fffdf7;border-radius:20px;padding:16px}
+.photo-row,.photo-zoom,.crop-choices {display:flex;gap:12px;align-items:center}
+.photo-row>div:last-child {min-width:0;flex:1}
+.photo-frame .portrait {width:clamp(68px,20vw,90px);height:auto;aspect-ratio:1;box-shadow:0 0 0 3px #fffdf7,0 0 0 4px var(--rule)}
+.photo-frame svg {width:48%;height:auto}
+.account .photo-pick {margin-top:6px;background:var(--deep);color:white;padding:8px 12px;width:100%;font-size:15px}
+.account .photo-remove {width:100%;color:var(--petrol);margin-top:10px}
+.account .photo-edit .opt {padding-top:14px;border-top:1px solid var(--rule);margin-top:8px}
+.account .hub .photo-edit p {margin:10px 0 0;font-size:13px}
+.account .photo-edit [role=alert] {color:#913431}
+.account .photo-edit [role=status] {color:var(--petrol);font-weight:650}
+.account dialog.photo-crop {margin:auto;position:fixed;background:var(--paper);color:var(--ink);border:none;border-radius:22px;width:min(380px,94vw);max-height:calc(96dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:20px;overflow:auto;overscroll-behavior:contain}
+.photo-crop::backdrop {background:#071b18b8}
+.account .photo-crop h2 {font-size:23px;margin:6px 0}
+.photo-crop canvas {width:min(100%,38dvh,256px);aspect-ratio:1;display:block;touch-action:none;cursor:grab;margin:16px auto 6px;border-radius:50%;box-shadow:0 0 0 2px var(--petrol)}
+.photo-crop canvas:active {cursor:grabbing}
+.photo-zoom input {min-width:0;flex:1;accent-color:var(--petrol);height:44px}
+.photo-zoom button {min-width:44px}
+.crop-choices {margin-top:10px}
+.crop-choices button {flex:1;padding-inline:4px}
+.account .line .portrait {flex:none;width:32px;height:32px}
+.account .line .portrait svg {width:19px}
+.account .line .player-name {overflow-wrap:anywhere;min-width:0}
