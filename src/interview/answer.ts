@@ -2,7 +2,7 @@ import {catalog,type Topic} from './catalog';
 import {attributeOf,type Attribute} from './attributes';
 import {normalize,restricted,subjectOf} from './language';
 
-type Source={caseId:string; speaker?:string; interview?:readonly [string,RegExp,string][]};
+type Source={caseId:string; speaker?:string; interview?:readonly [string,RegExp,string,string?][]};
 export type Context={caseId:string;focus?:Topic;exposureAsked?:boolean};
 const more=/\b(que mas|algo mas|algun otro|otr[oa]s? (?:sintomas?|problemas?|malestar\w*|molestias?)|sintomas? asociados?|otra (?:cosa|molestia)|algo adicional|que otra cosa|algo aparte|ademas de|que (?:mas )?sintio)\b/;
 const opening=/\b(hola|que (?:le |te )?(?:pasa|sucede|ocurre|trae|preocupa|molesta|siente|sentis|tiene)|como (?:se |te )?(?:encuentra|siente|sentis|esta)|cuente\w*|contame|que sintomas|motivo de consulta|por que (?:vino|consulta|viene))\b/;
@@ -142,7 +142,8 @@ export function interview(source:Source,input:string,previous?:Context){
     if(!key && (clarification.test(q)||quality.test(q))){replies.add(clarify);continue}
     if(q==='por favor'||(questions.length>1 && q==='hola'))continue;
     // The admission label in PAN-03 is reserved for review in student play.
-    const text=typeof value==='number'?rows[value]?.[2]:value;
+    const text=typeof value==='string' && value.startsWith('@')?
+      rows.find(row=>row[3]===String(value).slice(1))?.[2]:typeof value==='number'?rows[value]?.[2]:value;
     if(text){
       context.focus=focus;
       replies.add(id==='PAN-03' && value===0?facts.opening:text);

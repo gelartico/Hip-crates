@@ -4,7 +4,7 @@ import {converse} from './dialogue';
 import type {Context} from '../src/interview/answer';
 
 type Group=keyof typeof weights;
-type Row={group:Group;title:string;why:string;points:number;earned:number;options:string[]};
+type Row={source:string;group:Group;title:string;why:string;points:number;earned:number;options:string[]};
 export type State={id:string;key:number;owner:string;version:string;expires:number;events:string[];context?:Context};
 export type Delivery={primary:string;differential:string;anchor:string;interpretation:string};
 export function start(key:number,owner='review'):State{
@@ -29,6 +29,7 @@ export function active(state:State){
 export type Step='question'|'exam'|'order'|'read'|'apply'|'withdraw';
 export function act(s:State,type:Step,id:string){
   const c=scenario(s);
+  if(!['question','exam','order','read','apply','withdraw'].includes(type))throw Error();
   if(typeof id!=='string'||!id.trim()||id.length>360||s.events.length>=160)throw Error();
   const mark=(k:string,x:string)=>{
     if(!s.events.includes(k+':'+x))s.events.push(k+':'+x);
@@ -46,6 +47,11 @@ export function act(s:State,type:Step,id:string){
     return {text:exam.finding,options:c.interpretation.options};
   }
   if(type==='order'||type==='read'){
+    if(id==='optional'&&c.card.optional){
+      if(type==='read'&&!ids(s,'order').includes(id))throw Error();
+      mark(type,id);
+      return {text:type==='order'?'Solicitud registrada.':'No consta un informe para esta solicitud. No se puede inferir un hallazgo.',unavailable:true};
+    }
     const test=c.studies.find(x=>x.id===id);
     if(!test||test.needs&&!ids(s,'read').includes(test.needs))throw Error();
     if(type==='order'){mark(type,id);return {text:'Resultado disponible para revisar.'}}
@@ -80,9 +86,9 @@ function match(answer:string,aliases:string[]){
 
 export function grade(state:State,d:Delivery){
   const c=scenario(state),rows:Row[]=[],applied=active(state),reads=ids(state,'read');
-  if(d.anchor&&!reads.includes(d.anchor))throw Error();
+  if(typeof d.anchor!=='string'||(d.anchor&&(!reads.includes(d.anchor)||!c.studies.some(t=>t.id===d.anchor))))throw Error();
   function add(group:Group,points:number,ok:boolean,title:string,why:string,options:string[]=[]){
-    rows.push({group,title,why,points,earned:ok?points:0,options});
+    rows.push({source:c.source+' · '+c.guide[0],group,title,why,points,earned:ok?points:0,options});
   }
   for(const f of c.facts)add('ask',f.points,ids(state,'ask').includes(f.id),f.prompt,f.why);
   for(const e of c.exam)add('exam',e.points,ids(state,'exam').includes(e.id),e.label,e.why);
@@ -108,7 +114,7 @@ export function grade(state:State,d:Delivery){
   });
   const total=groups.reduce((n,g)=>n+g.earned,0);
   const flags=applied.filter(k=>Object.hasOwn(c.critical,k)).map(k=>({action:c.measures[k],reason:c.critical[k]}));
-  return {version,total,groups,flags,outcome:c.outcome,pearl:c.pearl,guide:c.guide,source:c.source,conflict:c.conflict,
+  return {caseId:c.id,version,total,groups,flags,outcome:c.outcome,pearl:c.pearl,guide:c.guide,source:c.source,conflict:c.conflict,
     applied:applied.map(k=>c.measures[k]),criticalOmissions:rows.filter(r=>r.group==='care'&&!r.earned).map(r=>r.title)};
 }
 

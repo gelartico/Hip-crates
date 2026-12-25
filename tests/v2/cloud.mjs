@@ -7,6 +7,6 @@ if(process.argv.includes('--closed')){
   assert.equal(res.statusCode,404);
 }else{
   assert.equal(res.statusCode,200);
-  assert.equal(JSON.parse(res.data).length,4);
+  assert.equal(JSON.parse(res.data).length,Number(process.env.EXPECT_CASES??4));
 }
 console.log('OK',res.statusCode);

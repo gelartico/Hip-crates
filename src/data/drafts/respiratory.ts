@@ -94,10 +94,10 @@ export function respiratoryBank() {
       id:'PLE-02',title:'La fiebre no cede',difficulty:'Intermedio',age:57,gender:'femenino',
       complaint:'Fiebre persistente y dolor pleurítico tras varios días de tratamiento por neumonía.',vitals:[112,68,112,26,93,38.7],
       interview:[
-        ['¿Dónde le duele?',pain,'Me duele más del lado derecho, pese al tratamiento.'],
-        ['¿Recibió algún golpe?',/trauma|golpe|caida|accidente|lesion/,'No tuve ningún traumatismo.'],
-        ['¿Cómo respira desde que inició el tratamiento?',course,'Me falta más el aire a pesar del tratamiento.'],
-        ['¿Cómo sigue la fiebre?',fever,'Sigo con fiebre.'],
+        ['¿Dónde le duele?',pain,'Me duele más del lado derecho, pese al tratamiento.','pain'],
+        ['¿Recibió algún golpe?',/trauma|golpe|caida|accidente|lesion/,'No tuve ningún traumatismo.','trauma'],
+        ['¿Cómo respira desde que inició el tratamiento?',course,'Me falta más el aire a pesar del tratamiento.','breath'],
+        ['¿Cómo sigue la fiebre?',fever,'Sigo con fiebre.','fever'],
       ],
       exam:{pulmonary:'Matidez y disminución del murmullo en la base derecha.'},
       studies:[

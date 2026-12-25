@@ -14,7 +14,7 @@ div{padding:5px 0;border-bottom:1px solid #dae5df;break-inside:avoid}
 span{display:block;color:#526456}i{color:#905024}a{color:#005c50}
 img{float:right;max-width:37%;max-height:175px;margin:6px 0 10px 16px}
 .clear{clear:both}b{font-weight:650}
-@media print{body{background:white;font:9.4pt/1.29 Arial}section{padding:0;margin:0;break-before:page}section:first-child{break-before:auto}}
+@media print{body{background:white;font:8.7pt/1.23 Arial}section{padding:0;margin:0;break-before:page}section:first-child{break-before:auto}}
 `;
 console.log(`<!doctype html><html lang="es"><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8"><title>Hipócrates · Cuaderno de revisión</title><style>${css}</style><main>`);
 for(const c of bank){
@@ -29,8 +29,9 @@ for(const c of bank){
  <p>${c.unknown} Desconocido y negado son respuestas diferentes.</p>
  <h2>Exploración y resultados de la viñeta</h2>
  ${r.exam.map(e=>`<p><b>${e.label}</b> · ${e.finding}</p>`).join('')}
- ${r.studies.map(s=>`<div>${s.image?`<img alt="Imagen simulada" src="data:image/png;base64,${readFileSync('public'+s.image.src).toString('base64')}">`:''}
+ ${r.studies.map(s=>`<div>${s.image?`<img alt="Imagen simulada" src="${s.image.src.startsWith('data:')?s.image.src:'data:image/png;base64,'+readFileSync('public'+s.image.src).toString('base64')}">`:''}
  <b>${s.label}</b> · ${s.report} <span>${s.image?'Imagen simulada · '+s.image.source:'Solo informe'}${s.needs?' · Requiere revisar '+r.studies.find(t=>t.id===s.needs)?.label:''}</span></div>`).join('')}
+ ${c.imaging?'<p>'+c.imaging+' Solicitud sin resultado documentado y sin crédito · '+c.card.optional+'</p>':''}
  ${scale}<h2 class="clear">Interpretaciones a contrastar</h2>
  <p>${c.interpretation.options.join(' / ')}.</p>
  <h2>Devolución y límites</h2><p>${r.outcome}</p><p><b>Examen oral</b> · ${r.pearl}</p>
@@ -40,6 +41,8 @@ for(const c of bank){
  <section>${header}<h1>Rúbrica propuesta · 100 puntos</h1>
  <p>Solo se acredita una vez cada criterio. Las alternativas del mismo criterio son equivalentes. Pedir un estudio no acredita su lectura. La hipótesis no ejecuta medidas.</p>
  ${r.groups.map(g=>`<h2>${g.title} · ${g.max} puntos</h2>${g.items.map(i=>`<div><b>${i.points} · ${i.title}</b> — ${i.why}${i.options.length?`<span>Acepta · ${i.options.join(' / ')}</span>`:''}</div>`).join('')}`).join('')}
+ <p>Fuentes de los criterios · ${r.source} · ${r.guide[0]}. Ponderación didáctica por validar.</p>
+ ${Object.entries(c.requires).map(([id,t])=>'<p>Para «'+c.measures[id]+'» revisar '+c.studies.find(s=>s.id===t)?.label+'</p>').join('')}
  <h2>Errores para discutir, sin descuento adicional</h2>
  ${Object.entries(c.critical).map(([k,v])=>`<p><b>${c.measures[k]}</b> · ${v}</p>`).join('')}
  <p>Las acciones incompatibles exigen corregir primero el registro. No se modelan dosis ni evolución fisiológica sin una fuente validada.</p>

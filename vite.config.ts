@@ -7,16 +7,17 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(({mode}) => {
   const {pilot,local,legacy,beta}=modeFor(mode,process.env);
-  const faculty = process.env.VERCEL
+  const remote=!!(process.env.VERCEL||process.env.VERCEL_ENV);
+  const faculty = remote
     ? process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'borrador/docente-08-37-51'
     : mode === 'docente';
-  const teacherBuild = process.env.VERCEL
+  const teacherBuild = remote
     ? process.env.VERCEL_ENV === 'preview' &&
       process.env.VERCEL_GIT_COMMIT_REF === 'borrador/banco-respiratorio-04'
     : mode === 'revision';
   // A local reviewer supplies an external manifest and image. Never read
   // these files on Vercel, including on protected preview deployments.
-  const manifest = !process.env.VERCEL && mode === 'study-review' && process.env.STUDY_REVIEW;
+  const manifest = !remote && mode === 'study-review' && process.env.STUDY_REVIEW;
   const candidate = manifest ? JSON.parse(readFileSync(manifest,'utf8')) : null;
   return {
     envPrefix:'HIP_PUBLIC_',
@@ -32,7 +33,7 @@ export default defineConfig(({mode}) => {
     plugins: [react(), tailwindcss(), pilot && {
       name:'isolated-review',
       transformIndexHtml:{order:'pre',handler:html=>html.replace('/src/main.tsx','/pilot/main.tsx')},
-    }, !!process.env.VERCEL && {
+    }, remote && {
       name:'server-only-pilot-route',
       async closeBundle(){
         const outfile='pilot/server.generated.mjs';

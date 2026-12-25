@@ -49,7 +49,7 @@ export const catalog:Record<string,Facts>={
     onsetAndMore:'Llevo varios días en tratamiento. Sigo con fiebre y me falta más el aire.',
     opening:'Sigo con fiebre y me duele el costado derecho al respirar.',
     more:'También me falta más el aire, aunque sigo en tratamiento.',
-    pain:0,chest:0,trauma:1,breath:2,fever:3,course:2,
+    pain:'@pain',chest:'@pain',trauma:'@trauma',breath:'@breath',fever:'@fever',course:'@breath',
     onset:'Ya llevo varios días en tratamiento y sigo con fiebre.',
     worse:'Me duele el costado derecho al respirar.',quality:'Me duele al respirar, del lado derecho.',
   },
@@ -94,7 +94,7 @@ export const catalog:Record<string,Facts>={
     onsetAndMore:'Me pasa al ponerme de pie. Me aturdo, pero no siento que todo gire.',
     opening:'Me siento aturdida cuando me pongo de pie.',
     more:'Es como un aturdimiento al levantarme. No es que las cosas giren.',
-    medication:0,intake:1,vertigo:2,event:2,worse:2,onset:2,
+    medication:'@medication',intake:'@intake',vertigo:'@vertigo',event:'@vertigo',worse:'@vertigo',onset:'@vertigo',
     medicationTime:'Me ajustaron el diurético hace poco.',
   },
   'SIN-03':{
@@ -108,7 +108,7 @@ export const catalog:Record<string,Facts>={
     onsetAndMore:'No sabría decirle cuándo empezó. Me duele la boca del estómago, se me va a la espalda y tuve vómitos.',
     opening:'Me duele la boca del estómago y no se me pasa.',
     more:'También tuve vómitos. El dolor se me va hacia la espalda.',
-    pain:0,radiation:0,quality:0,vomit:1,course:'El dolor no se me pasa.',
+    pain:'@radiation',radiation:'@radiation',quality:'@radiation',vomit:'@vomit',course:'El dolor no se me pasa.',
   },
   'PAN-02':{
     onsetAndMore:'No sabría decirle cuándo empezó. Además del dolor tuve escalofríos y noté los ojos amarillos.',
@@ -135,7 +135,7 @@ export const catalog:Record<string,Facts>={
   'ACV-03':{
     opening:'La paciente presenta debilidad izquierda y deterioro de conciencia.',
     more:'Además de la debilidad del lado izquierdo, ha empeorado su nivel de conciencia.',
-    medication:0,medicationTime:'La última toma fue reciente.',consciousness:1,weakness:1,course:1,
+    medication:'@medication',medicationTime:'La última toma fue reciente.',consciousness:'@consciousness',weakness:'@consciousness',course:'@consciousness',
     head:'Se informó dolor de cabeza al caer.',
   },
 };

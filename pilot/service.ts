@@ -8,7 +8,7 @@ type LocalStore={actor:(req:IncomingMessage)=>Promise<string>;save:(s:State,r:Re
 
 // An opaque, authenticated snapshot travels with the review session. No free
 // text, solutions, aliases, or profile fields. The build key is server-only.
-export function service(key:Buffer,local?:LocalStore){
+export function service(key:Buffer,local?:LocalStore,limit=13){
   function seal(state:State){
     const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv);
     const bytes=Buffer.concat([cipher.update(JSON.stringify(state)),cipher.final()]);
@@ -31,10 +31,10 @@ export function service(key:Buffer,local?:LocalStore){
       const {op,token,id,delivery}=body;
       const fields=op==='menu'?['op']:op==='start'?['op','id']:op==='submit'?['op','token','delivery']:['op','token','id'];
       if(Object.keys(body).some(k=>!fields.includes(k)))throw Error();
-      if(op==='menu')return send(bank.map(({card:{key,title,system,level}})=>({key,title,system,level})));
+      if(op==='menu')return send(bank.slice(0,limit).map(({card:{key,title,system,level}})=>({key,title,system,level})));
       const owner=local?await local.actor(req):'review';
       const s=op==='start'?start(id,owner):open(token);
-      if(s.owner!==owner)throw Error();
+      if(s.key>limit||s.owner!==owner)throw Error();
       const c=scenario(s);
       if(op==='start')return send({token:seal(s),card:c.card});
       if(op==='submit'){

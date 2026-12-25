@@ -1,3 +1,5 @@
+import {expansion} from './expansion';
+import {linkFacts} from './facts';
 // Only imported by the server and offline faculty export. V1 supplies the
 // approved observations, not the v2 score or a list of privileged answers.
 import {respiratoryBank} from '../src/data/drafts/respiratory';
@@ -95,7 +97,7 @@ const cases:Definition[]=[
 
 const exams:Record<string,string>={general:'Estado general',pulmonary:'Pulmones',neurological:'Neurológico',skin:'Piel y mucosas'};
 const approved=[...respiratoryBank(),...approvedBank()];
-export const bank=cases.map((d,index)=>{
+const legacy=cases.map((d,index)=>{
   const {patient:p,scene}=approved.find(e=>e.patient.id===d.id)!;
   const studies=p.ordenes_disponibles.estudios.filter(o=>!o.actionId).map(o=>{
     const media=studyResult(p,{caseId:p.id,orderId:o.id,responseText:o.reporte} as NursingLogEntry)?.media;
@@ -103,19 +105,43 @@ export const bank=cases.map((d,index)=>{
       report:o.reporte!,table:d.lab?.[o.id],duration:o.tiempo_espera_min||null,
       source:'Viñeta '+d.id+' · estudios',image:media?{src:media.src,source:media.source}:undefined};
   });
-  const facts=d.questions.map(([id,polarity,points,why],i)=>({
-    id,polarity,points,why,prompt:scene.interview[i][0],reply:scene.interview[i][2]
-  }));
+  const facts=linkFacts(d.questions,scene.interview);
   const exam=d.exam.map(([key,points,why])=>({id:key,points,why,label:exams[key],
     finding:p.physicalExam[key as keyof typeof p.physicalExam] as string}));
   const orders=Object.entries(d.measures).map(([id,label])=>({id,label}));
   const vitals=Object.entries(p.initialVitals).filter(([k,v])=>Number.isFinite(v)&&k!=='painScore');
-  const card={key:index+1,version,title:p.title,system:d.system,level:d.level,goal:d.goal,complaint:p.chiefComplaint,
+  const card={prompts:facts.map(f=>f.prompt),key:index+1,version,title:p.title,system:d.system,level:d.level,goal:d.goal,complaint:p.chiefComplaint,
     speaker:scene.speaker,patient:scene.intake??(p.gender==='femenino'?'Mujer':p.gender==='masculino'?'Hombre':'Paciente')+' · '+p.age+' años',art:patientArt(p),opening:catalog[p.id].opening,
     vitals:Object.fromEntries(vitals) as Record<string,number>,scale:d.scale,orders,
     exam:exam.map(({id,label})=>({id,label})),studies:studies.map(({id,label,category,needs})=>({id,label,category,needs}))};
   return {...d,card,version,studies,facts,exam,scene,outcome:scene.outcome,
     unknown:'Todo dato sin respuesta autorizada queda sin documentar.'};
 });
-export type Case=typeof bank[number];
-export type Card=Case['card'];
+type Legacy=typeof legacy[number];
+export type Card=Legacy['card'] & {prompts?:string[];requires?:Record<string,string>;optional?:string};
+export type Case=Omit<Legacy,'scene'|'card'> & {
+  card:Card; scene:Pick<Legacy['scene'],'speaker'|'caseId'|'interview'> & {caseId:string};
+  other?:string;imaging?:string
+};
+export const bank:Case[]=[...legacy.map(item=>({...item,scene:{...item.scene,caseId:item.id}})),...expansion(version)];
+
+export function validateBank(items:Case[]){
+  const unique=(values:string[])=>values.every(Boolean)&&new Set(values).size===values.length;
+  if(!unique(items.map(c=>c.id))||!unique(items.map(c=>String(c.card.key))))throw Error('Duplicate mission');
+  for(const c of items){
+    const exams=c.exam.map(e=>e.id),studies=c.studies.map(s=>s.id),choices=Object.keys(c.measures);
+    const sum=(values:number[])=>values.reduce((a,b)=>a+b,0);
+    if(!unique(c.facts.map(f=>f.id))||!c.source||!c.guide[1].startsWith('https://')||!c.reason||!c.diagnosis.length||!c.differential.length||
+      !c.interpretation.options[c.interpretation.correct]||!unique(exams)||!unique(studies)||
+      sum(c.facts.map(f=>f.points))!==20||sum(c.exam.map(e=>e.points))!==6||
+      sum(c.evidence.map(e=>e[0]))!==20||sum(c.care.map(e=>e[0]))!==25||
+      c.facts.some(f=>!f.why)||c.exam.some(e=>!e.finding||!e.why)||
+      c.studies.some((s,i)=>!s.report||!s.source||(s.needs&&!studies.slice(0,i).includes(s.needs)))||
+      c.evidence.some(e=>!e[3]||!studies.includes(e[1]))||!c.evidence.some(e=>e[1]===c.priority)||
+      c.care.some(e=>!e[3]||!e[1].split('|').every(id=>choices.includes(id)&&!Object.hasOwn(c.critical,id)))||
+      c.incompatible.flat().some(id=>!choices.includes(id))||
+      Object.entries(c.requires).some(([id,s])=>!choices.includes(id)||!studies.includes(s)))throw Error('Invalid case definition');
+    linkFacts(c.questions,c.scene.interview);
+  }
+}
+validateBank(bank);

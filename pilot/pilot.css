@@ -60,3 +60,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visi
 .pilot .stat progress {flex:1;width:10px;accent-color:#71d9ae}
 @media(prefers-reduced-motion:no-preference){.pilot .paper,.pilot .score {animation:pilot-in .16s ease-out}@keyframes pilot-in{from{opacity:.4;transform:translateY(4px)}}}
 .pilot fieldset {min-width:0;margin:14px 0;padding:12px;border:1px solid var(--rule);border-radius:16px}.pilot fieldset button[aria-pressed=true]{background:var(--petrol);color:white}
+.pilot .handover{border-radius:14px;background:#123633;color:white;padding:13px 15px;font-size:14px}
+.pilot .handover small{color:#c2eadd;line-height:1.4}
+.pilot .handover div{margin-top:7px}
+.pilot .trust{padding:0}
+.pilot .trust button,.pilot .study-zoom button{min-width:44px;min-height:44px}
+.pilot main{overflow-wrap:anywhere}

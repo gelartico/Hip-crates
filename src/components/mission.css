@@ -238,3 +238,14 @@ html:has(.study-zoom[open]) {overflow:hidden}
 .game .controls .ask-patient button:disabled {background:#dceae3;color:#48746b;opacity:1}
 .mission[data-short]:has(.ask-patient input:focus) .interview-reply {font-size:15px;padding:8px 12px}
 .mission[data-short]:has(.ask-patient input:focus) .interview-reply p {font:inherit}
+.game .launch .catalog{padding:12px 14px;background:#e6efe9;border-radius:16px;margin:14px 0;color:#123e38}
+.game .catalog label{display:block;min-width:0;font-size:14px;font-weight:600}
+.game .catalog :is(input,select){display:block;width:100%;min-width:0;background:white;font:400 16px system-ui;padding:8px;border-radius:9px;min-height:46px;margin:5px 0}
+.game .catalog details>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));gap:8px}
+.game .catalog summary,.pilot summary{min-height:44px;line-height:1.4;padding:13px 0;cursor:pointer;font-weight:650}
+.game .catalog p{font-size:14px;margin:6px 0}
+.game .launch .match-count{margin-left:auto;background:#e6efe9;border-radius:18px;min-width:30px;text-align:center}
+.game .launch .match-count+svg{margin-left:0}
+.game .launch .launch-home{float:right;min-width:44px}
+.game .trust nav[aria-label="Documentos"]{display:block;position:static;background:none;border:0;padding:0;width:100%;text-align:center;font-size:13px}
+.game .trust nav[aria-label="Documentos"] a{display:inline-block;line-height:44px;text-decoration:underline}

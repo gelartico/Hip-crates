@@ -22,6 +22,25 @@ export function converse(c:Case,raw:string,previous?:Context){
   if(!full||raw.length>360||restricted.test(full)||blocked.test(full)||/[<>@]/.test(raw))
     return {context:{caseId:c.id},ids:[],text:denied};
   const exact=c.facts.find(f=>normalize(f.prompt)===full);
+  if(c.other){
+    if(exact)return {context,ids:[exact.id],text:exact.reply};
+    if(/\b(?:alerg\w*|antecedentes familiares|familia|embarazo|rodilla|tobillo|diarrea|fiebre|tos|orina|dosis|endoscopia actual|analisis|resonancia|informe|saturacion|presion arterial|medicion|cuanto mide)\b/.test(full))
+      return {context,ids:[],text:denied};
+    if(/^(?:y )?(?:que mas|que otra cosa|otro sintoma|tiene algun otro sintoma|algo mas|que mas siente|otros sintomas|algo mas que contar)$/.test(full))
+      return {context,ids:[],text:c.other};
+    if(/^(?:hola|cuenteme.*|que (?:le )?(?:pasa|siente|ocurre)|que lo trae|como se siente)$/.test(full))
+      return {context,ids:[],text:c.card.opening};
+    const q=full.replace(/irradiacion|irradia|propagacion|va para|se desplaza/g,'se irradia')
+      .replace(/transpira|sudoracion/g,'sudor').replace(/remedios|medicinas|pastiyas/g,'medicacion')
+      .replace(/vomitos|bomitos|devolvio/g,'vomito').replace(/popo|materia fecal/g,'heces')
+      .replace(/veo doble|duple|ver doble/g,'diplopia');
+    for(const part of q.split(/\s+(?:y|o|e)\s+/).slice(0,4)){
+      const row=c.scene.interview.find(([,pattern])=>pattern.test(part));
+      if(!row)continue;
+      found.add(row[3]!);replies.add(row[2]);
+    }
+    return {context,ids:[...found],text:[...replies].join(' ')||(/^(?:eso|como|y eso)$/.test(q)?'¿A qué se refiere exactamente?':denied)};
+  }
   const parts=exact?[raw]:raw.split(/[?¿;!¡,]+|\s+(?:y|e|o)\s+/i).filter(s=>s.trim()).slice(0,4);
   for(const part of parts){
     const q=phrases.reduce((s,[r,t])=>s.replace(r,t),normalize(part));

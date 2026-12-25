@@ -21,7 +21,7 @@ def run(b,i,w,mobile):
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
     def shot(name):
         if os.getenv('CAPTURE'):p.screenshot(path=os.environ['CAPTURE']+'/'+name+'.png')
-    expect(p.locator('.case')).to_have_count(4)
+    expect(p.locator('.case')).to_have_count(int(os.getenv('EXPECT_CASES','13')))
     if i==0:shot('menu')
     click(p.locator('.case').nth(i))
     field=p.get_by_label('Pregunta libre')

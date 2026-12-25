@@ -1,7 +1,7 @@
 import {interview} from '../../interview/answer';
 import type { AvailableOrder, ClinicalCase } from '../../types/clinical';
 
-type Interview = [question: string, match: RegExp, answer: string];
+type Interview = [question: string, match: RegExp, answer: string, factId?:string];
 export interface Scenario {
   caseId?:string;
   intake?:string;

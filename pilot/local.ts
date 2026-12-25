@@ -31,6 +31,6 @@ app.post('/local/submit',service(key,{
       if(!data||Object.entries(row).some(([k,v])=>JSON.stringify(v)!==JSON.stringify(data[k])))throw Error();
     }
   }
-}));
+},4));
 app.use(express.static('build/pilot'));
 app.listen(4193,'127.0.0.1');
