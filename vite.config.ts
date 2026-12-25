@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
@@ -29,11 +29,17 @@ export default defineConfig(({mode}) => {
     plugins: [react(), tailwindcss(), pilot && {
       name:'isolated-review',
       transformIndexHtml:{order:'pre',handler:html=>html.replace('/src/main.tsx','/pilot/main.tsx')},
+    }, !!process.env.VERCEL && {
+      name:'server-only-pilot-route',
       async closeBundle(){
-        if(!process.env.VERCEL)return;
+        const outfile='pilot/server.generated.mjs';
+        if(!pilot){
+          writeFileSync(outfile,'export default function handler(req,res){ res.statusCode=404; res.end() }');
+          return;
+        }
         const {build}=await import('esbuild');
         const {randomBytes}=await import('node:crypto');
-        await build({entryPoints:['pilot/entry.ts'],outfile:'api/pilot.mjs',bundle:true,platform:'node',format:'esm',
+        await build({entryPoints:['pilot/entry.ts'],outfile,bundle:true,platform:'node',format:'esm',
           define:{BUILD_SECRET:JSON.stringify(randomBytes(32).toString('hex'))}});
       }
     }],
