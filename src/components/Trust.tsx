@@ -15,8 +15,8 @@ export function Trust({caseId,version='831a815-v1',result=false}:{caseId?:string
       {page!==null&&<>
       <small>{page===2?'Informe local':'Borrador para revisión'}</small>
       <h3 id="trust-title">{topics[page]}</h3>
-      {page===0?<><p>Puedes jugar como invitado. No se guardan tus partidas en el servidor. En este navegador quedan la preferencia del tutorial y la sesión.</p>
-        <p>Si inicias sesión, Supabase gestiona tu identidad y correo. Guardamos tu perfil, afiliación declarada, decisiones registradas por identificador, intentos y resultados para calcular progreso y XP. La entrevista libre y la hipótesis permanecen en la partida.</p>
+      {page===0?<><p>Puedes jugar como invitado. No se guardan tus partidas en el servidor. En este navegador quedan la preferencia del tutorial, la sesión y la pausa de la guardia completa. Las últimas 64 prácticas de invitado guardan solo el día, caso y criterios cumplidos. Puedes borrarlas desde Inicio. La tarjeta para compartir se crea en tu dispositivo.</p>
+        <p>Si inicias sesión, Supabase gestiona tu identidad y correo. Guardamos tu perfil, afiliación y etapa declaradas, decisiones registradas por identificador, intentos y resultados para calcular progreso y XP. La entrevista libre y la hipótesis permanecen en la partida.</p>
         <p>El ranking es voluntario. Otros participantes ven alias, avatar, posición y XP, y pueden inferir tu universidad o sede. La foto es opcional y privada salvo que autorices mostrarla en el ranking. Puedes retirar ambos permisos por separado en Perfil.</p>
         <p>El historial se conserva mientras tengas cuenta. Volver a mi avatar elimina la foto. Eliminar cuenta borra tu cuenta, foto, perfil e intentos activos e históricos. No podemos retirar copias que otros ya hayan guardado.</p>
         <p>Quedan por confirmar el contacto del responsable y los plazos de conservación de registros técnicos y copias de seguridad de los proveedores.</p></>

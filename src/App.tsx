@@ -1,3 +1,4 @@
+import type {Round} from './account/play';
 import { useAccount } from './account/Session';
 import { Game, rpc, standings } from './account/backend';
 import {receipt,type Receipt,type Standing} from './account/rewards';
@@ -532,6 +533,7 @@ export default function App() {
   const [sync,setSync] = useState('');
   const [saved,setSaved]=useState<Receipt>();
   const [sending,setSending]=useState(false);
+  const [round,setRound]=useState<Round>();
   const [initialPage,setInitialPage]=useState<Page|'intake'>('home');
   const before=useRef<Standing[]>([]);
   async function startGame(){
@@ -558,7 +560,9 @@ export default function App() {
   function navigate(page:Page|'next'){
     if(saving.current)return;
     const next=catalog[(catalog.findIndex(c=>c.id===activeCase.id)+1)%catalog.length];
-    setSelected(page==='next'?next.id:respiratoryId);
+    const advance=page==='next'&&round&&round.at+1<round.ids.length;
+    setSelected(advance?round.ids[round.at+1]:page==='next'?next.id:respiratoryId);
+    setRound(advance?{...round,at:round.at+1}:undefined);
     setInitialPage(page==='next'?'intake':page);
     setPrevious(undefined);
     setDecision(undefined);
@@ -599,13 +603,13 @@ export default function App() {
     <div className="simulator bg-slate-950 text-slate-100 font-sans">
       <div className={guard ? "station-frame game" : "station-frame"}>
       {sync && <div className="save-notice" role="status">{sync}</div>}
-      {guard && phase === 'receive' && <Launch initialPage={initialPage} approved={approved} selectCase={setSelected}
+      {guard && phase === 'receive' && <Launch initialPage={initialPage} approved={approved} selectCase={(id,r)=>{setSelected(id);setRound(r)}}
         scene={review?.scene} patient={activeCase} start={startGame}/>}
       {guard && phase==='review' && decision && (review ?
         entry?<BatchReview entry={entry} logs={nursingLogs} messages={patientMessages} hypothesis={decision.hypothesis} retry={retry}/>:
         <Review scene={scene} vitals={vitals} decision={decision} patient={activeCase} actions={recorded}
           logs={nursingLogs} messages={patientMessages} previous={previous} retry={retry}/> :
-        <Completion patient={activeCase} scene={scene} vitals={vitals} decision={decision} logs={nursingLogs}
+        <Completion round={round} patient={activeCase} scene={scene} vitals={vitals} decision={decision} logs={nursingLogs}
           messages={patientMessages} previous={previous} saved={saved} before={before.current} saving={sending}
           retry={retry} resend={confirmResult} go={navigate}/>)}
       {guard && attending && <Mission scene={scene} patient={activeCase} vitals={vitals}

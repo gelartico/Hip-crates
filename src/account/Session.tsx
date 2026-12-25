@@ -48,12 +48,12 @@ function Access({guest}:{guest:()=>void}){
       <img className="hospital" alt="" src="/guardia.svg"/>
     </div>
     <section className="access-menu">
-      <small>Simulador clínico</small>
+      <small>{import.meta.env.TEST_ACCOUNTS?'Laboratorio · Cuentas descartables':import.meta.env.GAME_BETA?'Beta · Práctica local':'Simulador clínico'}</small>
       <h2>{mode==='signup'?'Crear cuenta':'Iniciar sesión'}</h2>
       {mode==='start'?<>
-        <button className="google" disabled={!google||busy} onClick={()=>login()}><b aria-hidden="true">G</b> Continuar con Google</button>
+        {google&&<button className="google" disabled={busy} onClick={()=>login()}><b aria-hidden="true">G</b> Continuar con Google</button>}
         {email && <button className="outline" disabled={busy} onClick={()=>setMode('login')}><LogIn size={18}/> Iniciar sesión con correo</button>}
-        {!google && <p>{email?'Google aún no está configurado.':'Las cuentas aún no están habilitadas en esta vista previa. Puedes jugar las 16 guardias como invitado.'}</p>}
+        {!google && <p>{email?'Prueba local descartable. Usa un correo ficticio y una contraseña de prueba.':'Las cuentas aún no están habilitadas en esta vista previa. Puedes jugar las 16 guardias como invitado.'}</p>}
         {google && <p>Inicia sesión para guardar tu progreso en otros dispositivos. El ranking es opcional.</p>}
       </>:<form onSubmit={e=>{e.preventDefault();login(new FormData(e.currentTarget))}}>
         <label>Correo<input required type="email" name="email" autoComplete="email"/></label>

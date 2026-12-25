@@ -1,7 +1,7 @@
 import {monthKey,type Standing} from './rewards';
 import { createClient } from '@supabase/supabase-js';
 
-const url=import.meta.env.VITE_SUPABASE_URL;
+const url=import.meta.env.TEST_ACCOUNTS?window.location.origin:import.meta.env.VITE_SUPABASE_URL;
 const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 export const db=url && key ? createClient(url,key,{
   auth:{flowType:'pkce',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true},
@@ -9,7 +9,7 @@ export const db=url && key ? createClient(url,key,{
 export const google=!!db && import.meta.env.VITE_GOOGLE_LOGIN==='true';
 export const email=!!db && import.meta.env.VITE_EMAIL_LOGIN==='true';
 
-export type Student={first_name:string;last_name:string;alias:string;institution:string;campus:string|null;avatar:number;competing:boolean;photo_revision?:string|null;photo_shared?:boolean};
+export type Student={study_stage?:string|null;first_name:string;last_name:string;alias:string;institution:string;campus:string|null;avatar:number;competing:boolean;photo_revision?:string|null;photo_shared?:boolean};
 export type School={id:string;label:string;campuses:string[]};
 export type Result={id:string;case_id:string;system_id:string;finished_at:string;version:string;passed:number;criteria:number;outcome:string;xp:number};
 export type Position={place:number;handle:string;points:number;mine:boolean};
@@ -63,6 +63,7 @@ export class Game {
 export async function standings(profile:Student|null):Promise<Standing[]> {
   if(!profile?.competing)return [];
   const scopes=profile.campus?['global','school','campus']:['global','school'];
+  if(profile.study_stage)scopes.push("stage");
   const current=monthKey(new Date());
   return Promise.all(scopes.map(async scope=>{
     try{

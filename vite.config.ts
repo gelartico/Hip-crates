@@ -1,3 +1,4 @@
+import {modeFor} from './scripts/buildMode';
 import { readFileSync, writeFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -5,9 +6,7 @@ import path from 'path';
 import {defineConfig} from 'vite';
 
 export default defineConfig(({mode}) => {
-  const pilot = process.env.VERCEL
-    ? process.env.VERCEL_ENV==='preview' && process.env.VERCEL_GIT_COMMIT_REF==='preview/razonamiento-v2'
-    : mode==='pilot';
+  const {pilot,local,legacy,beta}=modeFor(mode,process.env);
   const faculty = process.env.VERCEL
     ? process.env.VERCEL_ENV === 'preview' && process.env.VERCEL_GIT_COMMIT_REF === 'borrador/docente-08-37-51'
     : mode === 'docente';
@@ -20,11 +19,15 @@ export default defineConfig(({mode}) => {
   const manifest = !process.env.VERCEL && mode === 'study-review' && process.env.STUDY_REVIEW;
   const candidate = manifest ? JSON.parse(readFileSync(manifest,'utf8')) : null;
   return {
+    envPrefix:'HIP_PUBLIC_',
     define: {
+      'import.meta.env.TEST_ACCOUNTS':JSON.stringify(local),
+      'import.meta.env.GAME_BETA':JSON.stringify(beta),
       'import.meta.env.PHOTO_DEMO':JSON.stringify(process.env.VERCEL_ENV==='preview'&&['preview/fotos-perfil','preview/auditoria-movil'].includes(process.env.VERCEL_GIT_COMMIT_REF??'')),
-      // Never connect this isolated UX preview to the student database.
-      ...(['preview/decidir-recompensa','preview/entrevista-natural','preview/fotos-perfil','preview/auditoria-movil','preview/razonamiento-v2'].includes(process.env.VERCEL_GIT_COMMIT_REF??'') && process.env.VERCEL_ENV==='preview'
-        ? {'import.meta.env.VITE_SUPABASE_URL':'undefined','import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY':'undefined'}:{}),
+      'import.meta.env.VITE_SUPABASE_URL':JSON.stringify(legacy?process.env.VITE_SUPABASE_URL:'')||'undefined',
+      'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY':JSON.stringify(local?process.env.TEST_ANON_KEY:legacy?process.env.VITE_SUPABASE_PUBLISHABLE_KEY:'')||'undefined',
+      'import.meta.env.VITE_GOOGLE_LOGIN':JSON.stringify(legacy?process.env.VITE_GOOGLE_LOGIN:'false')||'undefined',
+      'import.meta.env.VITE_EMAIL_LOGIN':JSON.stringify(local?'true':legacy?process.env.VITE_EMAIL_LOGIN:'false')||'undefined',
       'import.meta.env.FACULTY': JSON.stringify(faculty), __LOCAL_STUDY__: JSON.stringify(candidate), 'import.meta.env.TEACHER_BUILD': JSON.stringify(teacherBuild)},
     plugins: [react(), tailwindcss(), pilot && {
       name:'isolated-review',

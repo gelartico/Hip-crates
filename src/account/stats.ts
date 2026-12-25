@@ -4,7 +4,7 @@ const calendar=new Intl.DateTimeFormat('sv-SE',{timeZone:zone});
 const day=(timestamp:string|Date)=>Date.parse(calendar.format(new Date(timestamp)))/86400000;
 
 export function stats(rows:Result[],now=new Date()){
-  const days=new Set(rows.map(r=>day(r.finished_at)));
+  const days=new Set(rows.filter(r=>r.outcome!=='sin responder').map(r=>day(r.finished_at)));
   let cursor=day(now);
   if(!days.has(cursor)) cursor--;
   let streak=0;

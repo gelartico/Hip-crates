@@ -1,3 +1,4 @@
+import {stages,saveRound} from './play';
 import { useState } from 'react';
 import { Activity, Brain, Flower, HeartPulse, Orbit, Stethoscope } from 'lucide-react';
 import { useAccount } from './Session';
@@ -22,7 +23,9 @@ export function Profile(){
   async function save(form:FormData){
     setBusy(true);setMessage('');
     try{
-      await rpc('profile_save',{firstname:form.get('first'),lastname:form.get('last'),handle:form.get('alias'),
+      const stage=form.get('stage');
+      const supported=import.meta.env.TEST_ACCOUNTS || p?.study_stage!==undefined;
+      await rpc(supported?'profile_stage':'profile_save',{...(supported?{stage:stage||null}:{}),firstname:form.get('first'),lastname:form.get('last'),handle:form.get('alias'),
         portrait,school,site:form.get('campus'),opt_in:form.has('consent')});
       await update();setMessage('Perfil guardado.');
     }catch(error){
@@ -35,7 +38,7 @@ export function Profile(){
     try{
       if(erase){
         if(p?.photo_revision)await photoRequest('DELETE',p.photo_revision);
-        await rpc('erase_student');
+        await rpc('erase_student');saveRound(user);
       }
       await leave();
     }catch{setMessage('No se pudo completar la operación. Comprueba tu conexión.')}
@@ -62,10 +65,14 @@ export function Profile(){
         <option value="">Elige tu universidad</option>{schools.map(s=><option value={s.id} key={s.id}>{s.label}</option>)}</select></label>
       {sites.length>0 && <label>Sede<select key={school} required name="campus" defaultValue={school===p?.institution?p.campus??'':''}>
         <option value="">Elige tu sede</option>{sites.map(s=><option key={s}>{s}</option>)}</select></label>}
-      <p>La afiliación es declarada, sin verificación institucional.</p>
+      {(import.meta.env.TEST_ACCOUNTS||p?.study_stage!==undefined)&&<label>Etapa académica · opcional<select name="stage" defaultValue={p?.study_stage??''}>
+        <option value="">Sin declarar</option>
+        {Object.entries(stages).map(([k,v])=><option key={k} value={k}>{v}</option>)}
+      </select></label>}
+      <p>La universidad, la sede y la etapa son autodeclaradas. No se verifica la afiliación.</p>
       <label className="opt"><input name="consent" type="checkbox" defaultChecked={p?.competing}/>
-        Quiero aparecer con mi alias y XP en el ranking global y en los de mi universidad y sede.</label>
-      <p>Al participar se incluyen tus mejores partidas de la temporada. Puedes retirarte cuando quieras. Tu nombre y correo son privados.</p>
+        Quiero aparecer con mi alias y XP en el ranking global y en los de mi universidad, sede y etapa si la declaro.</label>
+      <p>Solo los participantes ven alias y XP. Los visitantes ven totales anónimos. Al participar se incluyen tus mejores partidas de la temporada. Puedes retirarte cuando quieras. Tu nombre y correo son privados.</p>
       <button className="primary" disabled={busy}>{p?'Guardar cambios':'Guardar perfil'}</button>
     </form>
     {message&&<p role="status">{message}</p>}

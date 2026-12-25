@@ -1,3 +1,4 @@
+import type {Round} from '../account/play';
 import {Trust} from '../components/Trust';
 import { useLayoutEffect, useState } from 'react';
 import { Tutorial, type TutorialChoice } from './Tutorial';
@@ -31,7 +32,7 @@ function savedChoice(): TutorialChoice | null {
 export function Launch({initialPage,patient, scene, start, approved, selectCase}: {
   initialPage:Page|'intake';
   approved:ReturnType<typeof import('../data/drafts/respiratory').respiratoryBank>;
-  selectCase:(id:string)=>void;
+  selectCase:(id:string,round?:Round)=>void;
   patient:ClinicalCase; scene?:Scenario; start:()=>void;
 }) {
   const enabled = [...original,...approved.map(({patient,scene})=>({
@@ -43,9 +44,9 @@ export function Launch({initialPage,patient, scene, start, approved, selectCase}
   const [page,setPage] = useState<Page|'tutorial'|'systems'|'cases'|'intake'>(scene ? 'intake' : initialPage);
   const [system,setSystem] = useState('');
   const [selected,setSelected] = useState<typeof enabled[number]|undefined>(()=>initialPage==='intake'?enabled.find(c=>c.id===patient.id):undefined);
-  const choose = (item:typeof enabled[number]) => {
+  const choose = (item:typeof enabled[number],round?:Round) => {
     if (!choice) remember('skipped');
-    selectCase(item.id);
+    selectCase(item.id,round);
     setSelected(item);
     setPage('intake');
   };
@@ -114,5 +115,5 @@ export function Launch({initialPage,patient, scene, start, approved, selectCase}
     {page!=='select'&&<Trust/>}
   </main>;
   if(page==='intake'||page==='systems'||page==='cases') return menu;
-  return <Dashboard page={page} catalog={enabled} go={tab=>{selectCase(respiratoryId);setPage(tab)}}>{menu}</Dashboard>;
+  return <Dashboard play={(id,round)=>choose(enabled.find(c=>c.id===id)!,round)} page={page} catalog={enabled} go={tab=>{selectCase(respiratoryId);setPage(tab)}}>{menu}</Dashboard>;
 }

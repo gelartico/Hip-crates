@@ -34,10 +34,15 @@ export default async function photo(req:IncomingMessage,res:ServerResponse){
   res.setHeader('Cache-Control','private, no-store');
   res.setHeader('X-Content-Type-Options','nosniff');
   const end=(status:number)=>{res.statusCode=status;res.end()};
-  const url=process.env.VITE_SUPABASE_URL;
-  const key=process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+  const local=!process.env.VERCEL&&!process.env.VERCEL_ENV&&process.env.TEST_SUPABASE_URL==='http://127.0.0.1:5415';
+  const legacy=process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF==='preview/cuentas-progreso'
+    &&process.env.VERCEL_PROJECT_ID==='prj_QAx75avspOU8EZoGQCzWNzmwcYBg'
+    &&process.env.VERCEL_GIT_REPO_OWNER==='gelartico'&&process.env.VERCEL_GIT_REPO_SLUG==='Hip-crates';
+  if(!local&&!legacy)return end(503);
+  const url=local?process.env.TEST_SUPABASE_URL:process.env.VITE_SUPABASE_URL;
+  const key=local?process.env.TEST_ANON_KEY:process.env.VITE_SUPABASE_PUBLISHABLE_KEY;
   const secret=process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if((process.env.VERCEL_ENV==='preview'&&process.env.VERCEL_GIT_COMMIT_REF!=='preview/cuentas-progreso')||!url||!key||!secret)return end(503);
+  if(!url||!key||!secret)return end(503);
   const authorization=req.headers.authorization;
   if(!authorization?.startsWith('Bearer '))return end(401);
   const auth={persistSession:false,autoRefreshToken:false,detectSessionInUrl:false};

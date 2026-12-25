@@ -1,0 +1,58 @@
+.game .play-home .night{background:#0e3936;color:#faf6eb;padding:20px;border-radius:22px;position:relative;isolation:isolate;overflow:hidden}
+.game .night:before{content:"";position:absolute;inset:0;background:url('/guardia.svg') no-repeat right -48px bottom -12px;background-size:62% auto;opacity:.22;z-index:-1}
+.eyeline,.eyeline span,.eyeline b,.medals span{display:flex;align-items:center;gap:6px}
+.eyeline{justify-content:space-between;font-size:13px;color:#bcead7;font-weight:600;flex-wrap:wrap}
+.eyeline b{color:#ffce93}
+.game .night h1{margin:23px 0 6px;max-width:450px;font-size:clamp(30px,8vw,42px);line-height:1.08}
+.day-caption{font-size:14px;color:#d7e6da}
+.game button.today{background:#ffcc96;color:var(--ink);margin-top:20px;padding:12px 17px;min-height:48px}
+.game .play-home .track{margin:10px 0;width:100%;padding:14px;gap:6px}
+.game .track progress{display:block;width:100%;height:9px;margin-top:6px}
+.track strong{font-size:13px}
+.game button.journey,.game .completion button.journey{display:flex;background:#fffdf7;border:1px solid var(--rule);padding:14px;min-height:52px;width:100%;gap:12px;text-align:left;margin-top:10px}
+.journey span{flex:1}
+.game .journey small{font-size:12px;letter-spacing:0;text-transform:none;font-weight:500;color:var(--muted);margin:3px 0 0}
+.game .play-home h2{margin:24px 0 10px}
+.system-grid,.medals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.system-grid>div,.medals>div{border-radius:15px;background:#edeade;padding:13px;display:grid;align-content:start;gap:6px;font-size:14px}
+.system-grid progress{width:100%;height:8px}
+.system-grid span,.medals span{font-size:12px;color:#42615a}
+.medals>div{background:#f6f0e4;border:1px solid #e0dacb}
+.medals i{display:grid;place-items:center;background:#d9d9cd;width:46px;height:50px;clip-path:polygon(50% 0,96% 24%,96% 76%,50% 100%,4% 76%,4% 24%);color:#546660}
+.medals .earned{background:#dcece1;border-color:#bedac6}
+.medals .earned i{background:#13554c;color:#ffda98}
+.game .medals p{font-size:12px;margin:0;line-height:1.35}
+.game .period{display:flex;background:#ece9dc;gap:4px;padding:4px;border-radius:16px;margin-top:12px}
+.game .period button{flex:1}
+.league-filters select{width:100%}
+.game .podium{display:flex;align-items:flex-end;justify-content:center;gap:5px;margin-top:16px}
+.place{display:grid;justify-items:center;align-content:center;gap:6px;background:#dfebdf;border-radius:20px 20px 6px 6px;padding:14px 6px;text-align:center;font-size:13px;min-width:0;flex:1}
+.place b{font:30px Georgia,serif}
+.place strong{max-width:100%;overflow-wrap:anywhere}
+.place.p1{background:var(--deep);color:white;padding-top:30px}
+.place.p1 :is(b,svg){color:#ffda98}
+.place.p3{background:#f3dfc5;padding-top:8px}
+.game .league-entry{display:grid;grid-template-columns:auto auto 1fr auto;gap:8px}
+.league-entry .player-name{grid-column:3;min-width:0}
+.game .end-round{padding:16px;background:#dfebdf;border-radius:16px;margin-top:12px}
+.game .end-round button,.game .share-card dialog button,.share-card a{width:100%;min-height:46px}
+.share-card dialog{width:min(94vw,410px);max-height:94dvh;background:var(--paper);color:var(--ink);padding:10px 16px max(16px,env(safe-area-inset-bottom));border-radius:18px;overflow:auto;overscroll-behavior:contain;margin:auto}
+.share-card dialog::backdrop{background:#062927d6}
+.share-card dialog img{display:block;max-height:49dvh;max-width:100%;margin:auto;border-radius:10px}
+.share-card dialog p{font-size:14px;text-align:center}
+.share-card a{display:flex;align-items:center;justify-content:center;gap:9px;font-weight:600}
+@media(max-width:355px){.medals>div,.system-grid>div{padding:10px;font-size:13px}.game .play-home .night{padding:15px}}
+@media(min-width:550px){.medals,.system-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.place,.earned i{animation:rank-in .25s ease-out}}
+.game .play-home .hub-hero{background:transparent;padding:0}
+.play-home .tier{display:flex;gap:13px;align-items:center;font-size:14px;font-weight:700;padding:16px 0 4px}
+.play-home .tier progress{flex:1;min-width:0;height:10px}
+.play-home .hub-hero .primary{margin-top:12px}
+.game .night h1{width:100%}
+.game .play-home .night{background-color:#0e3936}
+.play-home button.tier{width:100%;padding:10px 0 0;font-weight:650}
+.game .day-status{color:#386059;text-align:center;font-size:14px;padding-top:10px}
+.game .play-home progress{border:none;border-radius:12px;overflow:hidden;appearance:none;background:#c7d4cb}
+.game .play-home progress::-webkit-progress-bar{background:#c7d4cb}
+.game .play-home progress::-webkit-progress-value{background:#0b6258}
+.game .play-home progress::-moz-progress-bar{background:#0b6258}

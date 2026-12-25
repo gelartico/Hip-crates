@@ -1,5 +1,9 @@
 import {Trust} from '../components/Trust';
-import {useEffect,useState} from 'react';
+import {ShareCard} from '../account/ShareCard';
+import {stages,recordGuest,guestHistory,saveRound,type Round} from '../account/play';
+import {stats} from '../account/stats';
+import {db} from '../account/backend';
+import {useEffect,useState,useRef} from 'react';
 import {ArrowRight, Award, Check, CheckCircle2, CircleAlert, CircleHelp, RotateCcw, Trophy, X} from 'lucide-react';
 import type {ClinicalCase, NursingLogEntry, ChatMessage,VitalSigns} from '../types/clinical';
 import type {Scenario} from '../data/drafts/topic04';
@@ -30,7 +34,7 @@ function Places({saved,before,go}:{saved:Receipt;before:Standing[];go:(page:'pro
       const gain=movement(before,row,saved.result.finished_at);
       return <div key={row.scope}>
         <b>{row.place?row.place+'.º':'—'}</b>
-        <span>{row.scope==='global'?'Global':row.scope==='school'?school:school+' · '+profile.campus}</span>
+        <span>{row.scope==='stage'?stages[profile.study_stage!]:row.scope==='global'?'Global':row.scope==='school'?school:school+' · '+profile.campus}</span>
         {gain>0 && <em>↑ Subiste {gain} {gain===1?'puesto':'puestos'}</em>}
       </div>
     })}
@@ -41,13 +45,13 @@ function Places({saved,before,go}:{saved:Receipt;before:Standing[];go:(page:'pro
 }
 
 type Props={
-  patient:ClinicalCase; scene?:Scenario; logs:NursingLogEntry[]; messages:ChatMessage[]; vitals:VitalSigns;
+  round?:Round; patient:ClinicalCase; scene?:Scenario; logs:NursingLogEntry[]; messages:ChatMessage[]; vitals:VitalSigns;
   decision:Decision; previous?:Attempt; saved?:Receipt; before:Standing[]; saving:boolean;
   resend:()=>void; retry:()=>void; go:(page:'home'|'profile'|'ranking'|'progress'|'next')=>void;
 };
 
-export function Completion({patient,scene,logs,messages,vitals,decision,previous,saved,before,saving,resend,retry,go}:Props){
-  const {user}=useAccount();
+export function Completion({round,patient,scene,logs,messages,vitals,decision,previous,saved,before,saving,resend,retry,go}:Props){
+  const {user,leave}=useAccount();
   const actions=logs.filter(l=>l.actionId && l.caseId===patient.id);
   const ids=actions.map(l=>l.actionId!);
   const last=actions.at(-1);
@@ -59,6 +63,20 @@ export function Completion({patient,scene,logs,messages,vitals,decision,previous
   const passed=saved?.result.passed??(single?Number(accepted.includes(last?.actionId??'')):local.passedCount);
   const outcome=saved?.result.outcome??(!last?'sin responder':passed===total?'acertada':passed?'parcial':'no acertada');
   const unresolved=!!user&&!saved;
+  const [streak,setStreak]=useState(0);
+  const [localError,setLocalError]=useState(false);
+  const stored=useRef(false);
+  const played=!!last&&!unresolved;
+  const done=!!round&&played&&round.at===round.ids.length-1;
+  useEffect(()=>{
+    if(!played||stored.current)return;
+    stored.current=true;
+    if(!user){
+      if(!recordGuest(patient.id,passed,total))setLocalError(true);
+      setStreak(stats(guestHistory()).streak);
+    }
+    if(round&&!saveRound(user,{...round,at:round.at+1}))setLocalError(true);
+  },[played,user,round,passed,total,patient.id]);
   const criteria=patient.expectedActions.filter(a=>a.isMandatory&&a.isCorrect);
   const missed=criteria.filter(a=>!ids.includes(a.id));
   const pending='Explicación clínica pendiente de validación.';
@@ -75,7 +93,7 @@ export function Completion({patient,scene,logs,messages,vitals,decision,previous
       <div className="grade" aria-label="Rendimiento clínico"><strong>{Math.round(100*passed/total)}%</strong>
         <span>{passed} de {total} {total===1?'criterio cumplido':'criterios cumplidos'}</span></div>
       <div className="reward" aria-live="polite">
-        {!user?<><b>Práctica de invitado</b><p>Necesitas una cuenta para guardar tus guardias y ganar XP.</p></>:
+        {!user?<><b>Práctica de invitado</b><p>Tu práctica es local. Con una cuenta puedes guardar futuras guardias y ganar XP.</p></>:
           !saved?<><b>{saving?'Guardando en el servidor…':'Pendiente de guardar'}</b>
             <p>XP y posición sin actualizar. Mantén abierta esta pantalla.</p>
             {!saving&&<button onClick={resend}>Reintentar envío</button>}</>:
@@ -90,6 +108,19 @@ export function Completion({patient,scene,logs,messages,vitals,decision,previous
       </div>
     </div>
     {saved && <Places saved={saved} before={before} go={go}/>}
+    {localError&&<p role="alert">No se pudo guardar la práctica o pausa en este navegador.</p>}
+    {!unresolved&&<>
+      {round&&<section className="end-round"><b>{done?'¡Guardia completa!':'Guardia completa · '+(round.at+1)+' de '+round.ids.length}</b>
+        <p>{done?'Recorriste los cuatro sistemas. Revisa tu progreso.':played?'Puedes continuar ahora o pausar entre casos.':'Para avanzar registra al menos una conducta en el reintento.'}</p>
+        {played&&!done&&<button className="primary" onClick={()=>go('next')}>Continuar guardia completa</button>}
+        {!done&&<button onClick={()=>go('home')}>Pausar y volver al inicio</button>}
+        {done&&<button className="primary" onClick={()=>go('progress')}>Revisar progreso</button>}
+      </section>}
+      {!round&&<button className="journey" onClick={()=>go('progress')}>Mi progreso <ArrowRight size={17}/></button>}
+      {played&&<p className="day-status">Racha de estudio · {saved?.current.streak??streak} {(saved?.current.streak??streak)===1?'día':'días'} · Sin XP extra</p>}
+      <ShareCard system={systems[patient.clinicalModule!]} score={Math.round(100*passed/total)} streak={saved?.current.streak??streak}/>
+      {!user&&db&&<button className="journey" onClick={()=>leave()}>Crear cuenta o iniciar sesión</button>}
+    </>}
     <div className="learning">
       <small>Hipótesis · No se califica</small>
       <b>{decision.hypothesis||'Sin formular'}</b>
@@ -123,7 +154,7 @@ export function Completion({patient,scene,logs,messages,vitals,decision,previous
     </details>
     <Trust result caseId={patient.id} version={saved?.result.version}/>
     <footer>
-      <button disabled={unresolved||saving} className="primary" onClick={()=>go('next')}>Siguiente guardia <ArrowRight size={18}/></button>
+      {!round&&<button disabled={unresolved||saving} className="primary" onClick={()=>go('next')}>Siguiente guardia <ArrowRight size={18}/></button>}
       <button disabled={unresolved||saving} onClick={retry}><RotateCcw size={17}/>Reintentar esta guardia</button>
       <button disabled={unresolved||saving} onClick={()=>go('progress')}>Ver mi progreso</button>
     </footer>
